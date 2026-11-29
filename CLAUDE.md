@@ -1,0 +1,41 @@
+# Ma liseuse — PWA
+
+Appli web installable (iPhone) qui affiche les fiches Epsiloon, Brief.me et Cinéma rangées dans Google Drive, avec les favoris et les notes de films dans une Google Sheet. Hébergée sur GitHub Pages (`main`, racine), sans build ni dépendances : HTML/JS/CSS vanilla.
+
+La même liseuse existe aussi comme Artifact sur claude.ai. Cette version PWA réutilise le même `index.html` : `google.js` remplace les connecteurs de Claude.
+
+## Fichiers
+
+- `index.html` : toute l'appli (CSS, vues, parsing des fiches, favoris, cinéma), environ 1200 lignes. Script principal à partir de la ligne ~317.
+- `google.js` : OAuth Google (flux implicite, jeton dans le `#`, renouvellement silencieux) et pont `window.claude.use("mcp")` → `callTool(server, tool, input)` vers les API Sheets/Drive.
+- `config.js` : `GOOGLE_CLIENT_ID` (public, pas un secret).
+- `sw.js` : service worker, réseau d'abord pour les fichiers de l'appli, cache en secours ; les appels Google ne passent jamais par le cache.
+- `issues.json`, `glossaire.json` : données statiques (liste de numéros, glossaire `{term, aliases?, def}`).
+- `manifest.webmanifest`, `icons/` : installation PWA.
+- `LISEZMOI.md` : guide de mise en place pour l'utilisateur (GitHub Pages, Google Cloud, iPhone).
+
+## Règles
+
+- **Interface du pont** : `index.html` n'appelle Google qu'à travers `mcp.callTool("Google Sheets" | "Google Drive", tool, input)`, avec les mêmes noms et formes d'entrée/sortie que les connecteurs Claude (`get_values`, `append_values`, `update_values`, `update_spreadsheet`, `search_files`, `read_file_content`). Ne pas appeler `fetch` vers Google directement depuis `index.html` : ajouter plutôt un outil dans `google.js` pour garder l'appli compatible avec la version Artifact.
+- **Pas de build, pas de dépendances npm**. Pas de framework. Tout doit marcher en ouvrant les fichiers servis statiquement.
+- **Stockage local** : chaque accès à `localStorage`/`sessionStorage` est dans un `try/catch`. Les clés sont préfixées `liseuse-` et versionnées (`-v1`) ; changer de format = nouvelle version de clé.
+- **Service worker** : si un fichier est ajouté ou renommé, l'ajouter à `SHELL` dans `sw.js` et incrémenter `V` (`liseuse-vN`).
+- **Données perso** : aucun contenu des abonnements dans le dépôt (il est public). Les identifiants `SHEET_ID` et `FICHES_FOLDER` dans `index.html` peuvent y rester.
+- **Droits Google** : `spreadsheets` (lecture/écriture) et `drive.readonly`. Ne jamais élargir les scopes sans le demander.
+- Textes de l'interface, commentaires et docs en **français**, tutoiement.
+- Cible principale : Safari iOS en mode standalone (écran d'accueil). Tester aussi à 375 px de large.
+
+## Google Sheet
+
+- Onglet `Favoris` (A:I, `sheetId` 2) : `key, src, num, date, title, theme, link, added, note`.
+- Onglet `Films` (A:R) : colonnes `CCOL` dans `index.html` ; l'appli n'écrit que O:Q (`answer`, `fav`, `avis`).
+
+## Tester en local
+
+```sh
+python3 -m http.server 8000
+```
+
+Puis ouvrir http://localhost:8000/. La connexion Google ne marche que si `http://localhost:8000` est ajouté aux origines autorisées du client OAuth ; sinon on teste l'interface hors connexion (cache local).
+
+Vérifications rapides : `/verifier`. Mise en ligne : `/publier`.

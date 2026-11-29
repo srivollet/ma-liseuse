@@ -1,0 +1,1205 @@
+<!doctype html><html><head><meta charset=utf8><title>Ma liseuse</title>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#171e26" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Liseuse"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout : en-tête collant + vue unique ; lecture = sommaire latéral (desktop) ou feuille (mobile) ; barre d'onglets en bas sur mobile */
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --ink: #15202b;
+  --ink-2: #4a5866;
+  --ink-3: #7c8896;
+  --line: #dde3ea;
+  --accent: #1f4fd1;
+  --accent-soft: #e6ecfc;
+  --term: #b7791f;
+  --term-soft: #fbf1df;
+  --ok: #1d7a4d;
+  --ok-soft: #e0f2e8;
+  --cover-ink: #0f1c3a;
+  --cover-fg: #f4f6f8;
+  --shadow: 0 10px 30px rgba(21, 32, 43, .14);
+  --f-display: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --f-read: "Newsreader", Georgia, "Times New Roman", serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --t-pol: #c23a3a; --t-inter: #2a6fb8; --t-eco: #c99400; --t-just: #55707f; --t-env: #0f8a7a;
+  --t-sante: #c2410c; --t-sci: #4f63d9; --t-tech: #7a3fc4; --t-cult: #c23a7a; --t-soc: #8a6a3a;
+  --bm-ink: #3a1d12; --fav: #b4235a; --fav-soft: #fbe3ec;
+  --header-h: 56px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141a; --surface: #171e26; --ink: #e8edf2; --ink-2: #b2bdc8; --ink-3: #82909d; --line: #2a3440;
+    --accent: #8aa6ff; --accent-soft: #1d2a4a; --term: #f0b65a; --term-soft: #33291a; --ok: #6fd3a0; --ok-soft: #173326;
+    --cover-ink: #0a1430; --cover-fg: #e8edf2; --shadow: 0 10px 30px rgba(0, 0, 0, .5); color-scheme: dark; --fav: #ff8db4; --fav-soft: #3a1a26;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141a; --surface: #171e26; --ink: #e8edf2; --ink-2: #b2bdc8; --ink-3: #82909d; --line: #2a3440;
+  --accent: #8aa6ff; --accent-soft: #1d2a4a; --term: #f0b65a; --term-soft: #33291a; --ok: #6fd3a0; --ok-soft: #173326;
+  --cover-ink: #0a1430; --cover-fg: #e8edf2; --shadow: 0 10px 30px rgba(0, 0, 0, .5); color-scheme: dark; --fav: #ff8db4; --fav-soft: #3a1a26;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-display); font-size: 15px; line-height: 1.5; padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 860px) { body { padding-bottom: 40px; } }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* En-tête */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top .wrap { height: var(--header-h); display: flex; align-items: center; gap: 16px; }
+.brand { display: flex; align-items: baseline; gap: 8px; text-decoration: none; font-weight: 700; font-size: 18px; letter-spacing: -.01em; white-space: nowrap; }
+.brand .eps { font-family: var(--f-mono); color: var(--accent); font-size: 15px; }
+.brand small { font-weight: 500; color: var(--ink-3); font-size: 13px; }
+.tabs { display: flex; gap: 4px; margin-left: auto; }
+.tab { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; text-decoration: none; color: var(--ink-2); font-weight: 600; font-size: 14px; }
+.tab:hover { background: var(--bg); color: var(--ink); }
+.tab[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.tab svg { width: 18px; height: 18px; flex: none; }
+@media (max-width: 859px) {
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; z-index: 25; background: var(--surface); border-top: 1px solid var(--line); justify-content: space-around;
+    padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
+  .tab { flex-direction: column; gap: 2px; font-size: 10.5px; padding: 6px 2px; border-radius: 12px; min-width: 0; flex: 1; }
+  .tab svg { width: 22px; height: 22px; }
+}
+
+main { padding-block: 28px 16px; }
+h1, h2, h3 { text-wrap: balance; letter-spacing: -.015em; margin: 0; }
+.eyebrow { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.eyebrow .rub { color: var(--accent); }
+.view-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+.view-head h1 { font-size: clamp(26px, 4vw, 34px); font-weight: 700; }
+.view-head p { margin: 4px 0 0; color: var(--ink-2); max-width: 60ch; }
+.muted { color: var(--ink-3); }
+
+/* Bibliothèque */
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+.issue-card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.issue-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.cover { position: relative; background: var(--cover-ink); color: var(--cover-fg); padding: 18px 20px 20px; min-height: 230px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.cover::after { content: ""; position: absolute; inset: auto -40px -60px auto; width: 200px; height: 200px; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 0 0 24px rgba(255,255,255,.04), 0 0 0 52px rgba(255,255,255,.03); }
+.cover.bm { background: var(--bm-ink); }
+.cover .c-month { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; margin-top: -6px; }
+.chip.sub { font-weight: 500; color: var(--ink-3); }
+.chip.sub::before { display: none; }
+.srcbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+.srcbar .tchip::before { display: none; }
+.prose a { color: var(--accent); }
+.cchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.cchips .tchip { padding: 5px 11px; font-size: 13px; }
+.cchips .tchip::before { display: none; }
+.clbl { font-family: var(--f-mono); font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); min-width: 88px; }
+.films { display: grid; gap: 8px; }
+.dayfilms { display: grid; gap: 16px; max-width: 760px; }
+.dcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+.dtop { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.dcard h2 { font-family: var(--f-read); font-size: 22px; margin: 0; line-height: 1.2; }
+.dcard h2 span { color: var(--ink-3); font-weight: 400; }
+.dage { font-size: 13.5px; font-weight: 700; }
+.dsyn { margin: 0; font-family: var(--f-read); font-size: 17px; line-height: 1.5; }
+.drates { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; align-items: baseline; }
+.dlinks { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlinks a { font-size: 13px; color: var(--accent); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
+.dgrp { border: 0; margin: 0; padding: 0; min-width: 0; }
+.dgrp legend { font-family: var(--f-mono); font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); padding: 0; margin-bottom: 6px; }
+.dopts { display: flex; flex-wrap: wrap; gap: 8px; }
+.dopt { flex: 1 1 calc(50% - 8px); min-height: 46px; border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 10px 12px; font-size: 15px; cursor: pointer; }
+.dopt[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.davis { width: 100%; min-height: 64px; font: inherit; font-size: 15px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--bg); color: var(--ink); resize: vertical; }
+.film { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.film.o { border-color: var(--accent); }
+.fhead { cursor: pointer; min-width: 0; }
+.ftitle { font-family: var(--f-read); font-size: 18px; font-weight: 600; line-height: 1.25; }
+.ftitle span { color: var(--ink-3); font-weight: 400; font-size: 15px; }
+.fmeta, .fstream { color: var(--ink-2); font-size: 13.5px; }
+.fstream { color: var(--ok); }
+.fside { display: flex; align-items: center; gap: 4px; align-self: start; }
+.fico { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; border: 0; background: transparent; color: var(--ink-3); text-decoration: none; font-size: 15px; font-weight: 700; cursor: pointer; }
+.fico:hover { background: var(--bg); color: var(--ink); }
+.fico.fav { font-size: 18px; }
+.fico.fav[aria-pressed="true"] { color: #e0a800; }
+.fscore { font-size: 20px; min-width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+.s5 { color: #1f7a4d; } .s4 { color: #4f8f3a; } .s3 { color: #b8860b; } .s2 { color: #c0661a; } .s1 { color: #b3261e; }
+.fdet { grid-column: 1 / -1; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; display: grid; gap: 6px; font-size: 14.5px; }
+.fdet p { margin: 0; } .fdet p:first-child { font-family: var(--f-read); font-size: 16.5px; line-height: 1.5; }
+.frate { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.frate > span { font-weight: 700; margin-right: 4px; }
+.frate button { min-width: 40px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; font-weight: 700; cursor: pointer; }
+.frate button[aria-pressed="true"] { border: 2px solid currentColor; background: var(--bg); }
+.st[aria-pressed="true"][data-fav] { background: var(--fav-soft); border-color: var(--fav); color: var(--fav); }
+.st[aria-pressed="true"][data-fav] svg { fill: currentColor; }
+.pill.fav { background: var(--fav-soft); color: var(--fav); }
+.favnote { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 18px; font-size: 13.5px; color: var(--ink-2); }
+.favnote .dotsync { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+.favnote .dotsync.ok { background: var(--ok); } .favnote .dotsync.wait { background: var(--term); } .favnote .dotsync.err { background: #c23a3a; }
+.favnote a { color: var(--accent); }
+.favnote button { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.shelf-title { font-size: 18px; font-weight: 700; margin: 26px 0 12px; }
+.cover .c-top { display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.cover .c-num { font-family: var(--f-display); font-weight: 700; font-size: 84px; line-height: .9; letter-spacing: -.04em; }
+.cover .c-num sup { font-size: 22px; vertical-align: top; margin-right: 2px; letter-spacing: 0; opacity: .7; }
+.cover .c-title { font-family: var(--f-read); font-size: 21px; line-height: 1.2; font-weight: 500; max-width: 22ch; position: relative; z-index: 1; }
+.issue-card .c-body { padding: 14px 20px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.issue-card .also { color: var(--ink-2); font-size: 13.5px; margin: 0; }
+.progress { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-3); margin-top: auto; font-variant-numeric: tabular-nums; }
+.bar { flex: 1; height: 5px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--ok); border-radius: 5px; }
+.howto { margin-top: 28px; padding: 16px 18px; border: 1px dashed var(--line); border-radius: 12px; color: var(--ink-2); font-size: 14px; max-width: 70ch; }
+.howto b { color: var(--ink); }
+
+/* Lecture */
+.reader { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; align-items: start; }
+@media (max-width: 959px) { .reader { grid-template-columns: minmax(0, 1fr); } .toc-side { display: none; } }
+.toc-side { position: sticky; top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 20px); max-height: calc(100vh - var(--header-h) - 40px); overflow: auto; padding-right: 6px; }
+.toc-title { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 10px; }
+.toc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.toc a { display: grid; grid-template-columns: 14px 1fr; gap: 8px; padding: 7px 8px; border-radius: 8px; text-decoration: none; font-size: 13.5px; line-height: 1.3; color: var(--ink-2); }
+.toc a:hover { background: var(--surface); color: var(--ink); }
+.toc a.on { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.toc a small { display: block; font-family: var(--f-mono); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 4px; border: 1.5px solid var(--ink-3); }
+.dot.lu { background: var(--ok); border-color: var(--ok); }
+.dot.alire { background: var(--term); border-color: var(--term); }
+.back { display: inline-flex; gap: 6px; align-items: center; text-decoration: none; color: var(--ink-2); font-size: 14px; margin-bottom: 14px; }
+.issue-head { padding-bottom: 22px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+.issue-head h1 { font-family: var(--f-read); font-weight: 500; font-size: clamp(30px, 5vw, 46px); line-height: 1.08; margin: 8px 0 12px; max-width: 22ch; }
+.issue-head .also { color: var(--ink-2); margin: 0 0 8px; max-width: 70ch; }
+.issue-head .note { color: var(--ink-3); font-size: 13px; margin: 0; max-width: 70ch; }
+.issue-head .progress { margin-top: 14px; max-width: 360px; }
+.mobile-toc { display: none; position: sticky; top: calc(var(--header-h) + env(safe-area-inset-top, 0px)); z-index: 15; background: var(--bg); padding-block: 8px; margin-bottom: 4px; }
+@media (max-width: 959px) { .mobile-toc { display: block; } }
+.mobile-toc button { width: 100%; display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; text-align: left; cursor: pointer; }
+.mobile-toc button span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 14px; }
+.mobile-toc button em { font-style: normal; font-family: var(--f-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); }
+
+.art { padding-block: 34px 30px; border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 64px); }
+@media (min-width: 960px) { .art { scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px); } }
+.art-col { max-width: 68ch; }
+.art h2 { font-family: var(--f-read); font-weight: 600; font-size: clamp(24px, 3.4vw, 32px); line-height: 1.15; margin: 8px 0 10px; }
+.art .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--ink-3); font-size: 13.5px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); text-decoration: none; font-size: 12.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tc, var(--ink-3)); }
+.chip:hover { border-color: var(--tc, var(--ink-3)); color: var(--ink); }
+.status { display: flex; gap: 8px; margin: 14px 0 4px; }
+.st { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.st svg { width: 15px; height: 15px; }
+.st:hover { color: var(--ink); }
+.st[aria-pressed="true"][data-st="lu"] { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.st[aria-pressed="true"][data-st="alire"] { background: var(--term-soft); border-color: var(--term); color: var(--term); }
+.prose { font-family: var(--f-read); font-size: 19px; line-height: 1.62; color: var(--ink); }
+.prose p { margin: 1em 0 0; }
+.prose ul { margin: .8em 0 0; padding-left: 1.2em; }
+.prose li { margin: .45em 0; }
+.prose li::marker { color: var(--accent); }
+.prose strong { font-weight: 600; }
+.researchers { font-size: 14px; color: var(--ink-3); margin: 1.2em 0 0; }
+@media (max-width: 600px) { .prose { font-size: 17.5px; } }
+
+.clair { margin-top: 24px; background: var(--accent-soft); border-radius: 12px; padding: 0; }
+.clair summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; color: var(--accent); }
+.clair summary::-webkit-details-marker { display: none; }
+.clair summary .chev { margin-left: auto; transition: transform .2s; }
+.clair[open] summary .chev { transform: rotate(180deg); }
+.clair .in { padding: 0 18px 16px; }
+.clair .in p { font-family: var(--f-read); font-size: 17.5px; line-height: 1.58; margin: 0; }
+.lexique { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); display: grid; gap: 8px; }
+.lexique div { font-size: 14.5px; line-height: 1.45; }
+.lexique dt { display: inline; font-weight: 700; }
+.lexique dd { display: inline; margin: 0; color: var(--ink-2); }
+.lexique dt::after { content: " : "; font-weight: 400; }
+
+.breves h2 { font-family: var(--f-display); font-size: 26px; margin: 34px 0 6px; }
+.bgroup { margin-top: 22px; }
+.bgroup h3 { font-size: 15px; font-weight: 700; display: flex; gap: 10px; align-items: baseline; }
+.bgroup h3 span { font-family: var(--f-mono); font-size: 11px; color: var(--ink-3); font-weight: 500; }
+.bgroup .prose { font-size: 17px; }
+.bgroup .sub { font-weight: 600; font-style: italic; }
+
+/* Thèmes & recherche */
+.search { position: relative; max-width: 560px; width: 100%; }
+.search input { width: 100%; font: inherit; font-size: 16px; padding: 11px 14px 11px 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--ink-3); }
+.theme-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 26px; }
+.tchip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 600; font-size: 14px; color: var(--ink-2); }
+.tchip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--tc); }
+.tchip b { font-family: var(--f-mono); font-weight: 500; font-size: 11.5px; color: var(--ink-3); }
+.tchip[aria-pressed="true"] { border-color: var(--tc); color: var(--ink); box-shadow: inset 0 0 0 1px var(--tc); }
+.tchip:disabled { opacity: .45; cursor: default; }
+.group-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; margin: 26px 0 12px; }
+.group-title::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--tc, var(--ink-3)); }
+.group-title span { font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); font-weight: 500; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+.acard { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; text-decoration: none; min-width: 0; }
+.acard:hover { border-color: var(--accent); }
+.acard h3 { font-family: var(--f-read); font-size: 19px; font-weight: 600; line-height: 1.2; }
+.acard p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.45; }
+.acard .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.pill { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.pill.lu { background: var(--ok-soft); color: var(--ok); }
+.pill.alire { background: var(--term-soft); color: var(--term); }
+mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
+.empty { padding: 26px; border: 1px dashed var(--line); border-radius: 12px; color: var(--ink-2); text-align: center; }
+
+/* Mots */
+.letters { display: flex; flex-wrap: wrap; gap: 4px; margin: 14px 0 6px; }
+.letters a { font-family: var(--f-mono); font-size: 13px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; text-decoration: none; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); }
+.letter { font-family: var(--f-read); font-size: 30px; font-weight: 500; color: var(--accent); margin: 26px 0 6px; scroll-margin-top: 80px; }
+.gloss { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.gitem { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px; min-width: 0; }
+.gitem dfn { font-style: normal; font-weight: 700; font-size: 16px; }
+.gitem p { margin: 4px 0 8px; font-family: var(--f-read); font-size: 16.5px; line-height: 1.45; }
+.src { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.src a, .src span { text-decoration: none; padding: 2px 8px; border-radius: 6px; background: var(--bg); color: var(--ink-2); }
+.src a:hover { color: var(--accent); }
+
+/* Mots cliquables */
+.term { color: inherit; text-decoration: underline dotted var(--term); text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; border-radius: 3px; }
+.term:hover, .term.on { background: var(--term-soft); text-decoration-style: solid; }
+.defcard { position: fixed; z-index: 40; width: min(360px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 14px; }
+.defcard .dc-h { display: flex; align-items: start; gap: 10px; }
+.defcard .dc-term { font-weight: 700; font-size: 17px; flex: 1; }
+.defcard .dc-x { border: 0; background: var(--bg); border-radius: 8px; width: 30px; height: 30px; cursor: pointer; display: grid; place-items: center; flex: none; }
+.defcard p { margin: 6px 0 10px; font-family: var(--f-read); font-size: 17px; line-height: 1.5; }
+.defcard .dc-tag { font-family: var(--f-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--term); }
+@media (max-width: 700px) {
+  .defcard { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; border-radius: 18px 18px 0 0;
+    padding: 16px max(18px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); }
+  .defcard::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: -6px auto 10px; }
+}
+.sheet-bg { position: fixed; inset: 0; z-index: 35; background: rgba(10, 15, 25, .35); }
+.tocsheet { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; max-height: 78vh; overflow: auto; background: var(--surface); border-radius: 18px 18px 0 0; box-shadow: var(--shadow);
+  padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.tocsheet .toc a:hover, .tocsheet .toc a.on { background: var(--bg); }
+.loading { padding: 60px 0; text-align: center; color: var(--ink-3); }
+.sync { font-size: 12px; color: var(--ink-3); }
+#gauth { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--accent); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; margin-left: 8px; }
+#gauth[data-on="1"] { color: var(--ok); }
+@media (max-width: 859px) { #gauth { margin-left: auto; } }
+#gmsg { position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 12px; font-size: 14px; box-shadow: var(--shadow); }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#bibliotheque"><span class="eps">ε</span>Ma liseuse <small>Epsiloon · Brief.me</small></a>
+    <nav class="tabs" aria-label="Sections">
+      <a class="tab" href="#bibliotheque" data-tab="bibliotheque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><path d="M17.5 5.5l3 14"/></svg>Numéros</a>
+      <a class="tab" href="#themes" data-tab="themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/></svg>Thèmes</a>
+      <a class="tab" href="#mots" data-tab="mots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V6a2 2 0 012-2h12v13H6a2 2 0 00-2 2zm0 0a2 2 0 002 2h12"/><path d="M9 9h5"/></svg>Mots</a>
+      <a class="tab" href="#favoris" data-tab="favoris"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Favoris</a>
+      <a class="tab" href="#cinema" data-tab="cinema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/></svg>Cinéma</a>
+      <a class="tab" href="#suivi" data-tab="suivi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Suivi</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="app"><div class="loading">Chargement des numéros…</div></main>
+
+<div class="sheet-bg" id="sheetbg" hidden></div>
+<div class="defcard" id="defcard" role="dialog" aria-labelledby="dcterm" hidden>
+  <div class="dc-h"><div><div class="dc-tag" id="dctag"></div><div class="dc-term" id="dcterm"></div></div>
+  <button class="dc-x" id="dcx" aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2L2 12"/></svg></button></div>
+  <p id="dcdef"></p>
+  <div class="src" id="dcsrc"></div>
+</div>
+<div class="tocsheet" id="tocsheet" hidden></div>
+
+<script src="config.js"></script>
+<script src="google.js"></script>
+<script>
+(() => {
+"use strict";
+
+/* ---------- Données ---------- */
+const THEMES = [
+  ["Politique France", "politique-france", "--t-pol"], ["International & Europe", "international-europe", "--t-inter"],
+  ["Économie", "economie", "--t-eco"], ["Justice & sécurité", "justice-securite", "--t-just"],
+  ["Environnement & climat", "environnement-climat", "--t-env"], ["Santé", "sante", "--t-sante"],
+  ["Sciences", "sciences", "--t-sci"], ["Tech & numérique", "tech-numerique", "--t-tech"],
+  ["Culture", "culture", "--t-cult"], ["Société", "societe", "--t-soc"]
+];
+/* Anciens thèmes Epsiloon → thème commun (l'ancien thème devient le sous-thème) */
+const LEGACY = {
+  "physique": "Sciences", "espace": "Sciences", "astronomie": "Sciences", "astrophysique": "Sciences", "maths": "Sciences", "mathematiques": "Sciences",
+  "biologie": "Sciences", "neurosciences/psycho": "Sciences", "neurosciences": "Sciences", "psychologie": "Sciences", "psycho": "Sciences", "cerveau": "Sciences",
+  "histoire/archeo": "Sciences", "histoire": "Sciences", "archeologie": "Sciences",
+  "ecologie/climat": "Environnement & climat", "ecologie": "Environnement & climat", "climat": "Environnement & climat", "environnement": "Environnement & climat", "energie": "Environnement & climat",
+  "ia/numerique": "Tech & numérique", "ia": "Tech & numérique", "numerique": "Tech & numérique", "informatique": "Tech & numérique", "technologie": "Tech & numérique", "technologies": "Tech & numérique", "tech": "Tech & numérique"
+};
+const SOURCES = ["Epsiloon", "Brief.me"];
+const HIDDEN_SRC = new Set(["Ciné", "Cine", "Cinéma"]);
+const norm = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const themeInfo = name => THEMES.find(t => t[0] === name);
+function normTheme(raw) {
+  if (!raw) return { theme: "", sub: "" };
+  const n = norm(raw.trim());
+  const exact = THEMES.find(t => norm(t[0]) === n);
+  if (exact) return { theme: exact[0], sub: "" };
+  if (LEGACY[n]) return { theme: LEGACY[n], sub: raw.trim() };
+  return { theme: raw.trim(), sub: "" };
+}
+const MOIS = ["janvier","fevrier","mars","avril","mai","juin","juillet","aout","septembre","octobre","novembre","decembre"];
+function frDate(d) { const m = norm(d || "").match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/); if (!m) return ""; const k = MOIS.indexOf(m[2]); return k < 0 ? "" : `${m[3]}-${String(k + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`; }
+const slugId = s => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/* Clé stable d'un article, identique à la colonne ID de la Google Sheet : source-numéro-titre */
+const artKey = (src, num, title) => `${slugId(src)}-${num}-${slugId(title).slice(0, 60).replace(/-+$/, "")}`;
+const DAILY = new Set(["Brief.me"]);
+function dayFr(iso, opts) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); if (!m) return ""; return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("fr-FR", opts); }
+const dayShort = iso => dayFr(iso, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+/* Libellé d'une édition : le jour pour Brief.me, le numéro pour les autres */
+const srcLabel = (src, num, iso) => DAILY.has(src) && dayShort(iso) ? `${src} · ${dayShort(iso)}` : `${src} n°${num}`;
+const issueLabel = iss => srcLabel(iss.source, iss.num, iss.dateISO);
+const themeVar = name => { const t = themeInfo(name); return t ? `var(${t[2]})` : "var(--ink-3)"; };
+const themeSlug = name => { const t = themeInfo(name); return t ? t[1] : norm(name).replace(/[^a-z0-9]+/g, "-"); };
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = s => esc(s).replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1 ↗</a>').replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*([^*]+?)\*(?!\*)/g, "$1<em>$2</em>");
+const plain = s => s.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\*\*/g, "").replace(/\*/g, "");
+const cap = s => { const l = s.toLocaleLowerCase("fr"); return l.charAt(0).toLocaleUpperCase("fr") + l.slice(1); };
+
+/* Lit une fiche nXX.md et en tire numéro, articles, brèves et lexique */
+function parseIssue(md, entry) {
+  const file = entry.file;
+  const lines = md.replace(/\r/g, "").split("\n");
+  const issue = { file, source: entry.source || "", key: "", dateISO: "", num: 0, month: "", date: "", cover: "", also: "", note: "", articles: [], breves: [] };
+  const h1 = lines.find(l => l.startsWith("# "));
+  const m1 = h1 && h1.match(/n°\s*(\d+)\s*[—–-]\s*(.+?)(?:\s*\(paru le (.+?)\))?\s*$/);
+  if (m1) { issue.num = +m1[1]; issue.month = m1[2]; issue.date = m1[3] || ""; }
+  const ms = h1 && h1.match(/^#\s+(.+?)\s+n°/);
+  if (ms) issue.source = ms[1].trim();
+  if (!issue.source) issue.source = "Epsiloon";
+  if (!SOURCES.includes(issue.source) && !HIDDEN_SRC.has(issue.source)) SOURCES.push(issue.source);
+  issue.key = (issue.source === "Epsiloon" ? "" : issue.source === "Brief.me" ? "bm" : slugId(issue.source).replace(/-/g, "")) + issue.num;
+  issue.dateISO = frDate(issue.date);
+  const sections = []; let cur = null;
+  for (const l of lines) {
+    if (l.startsWith("## ")) { cur = { head: l.slice(3).trim(), lines: [] }; sections.push(cur); continue; }
+    if (!cur) {
+      let m;
+      if ((m = l.match(/^\*\*Couverture\s*:\*\*\s*(.+)$/))) issue.cover = m[1].replace(/^«\s*|\s*»$/g, "");
+      else if ((m = l.match(/^\*\*Aussi en une\s*:\*\*\s*(.+)$/))) issue.also = m[1];
+      else if ((m = l.match(/^\*\*Temps de lecture\s*:\*\*\s*(.+)$/))) issue.note = m[1];
+      continue;
+    }
+    cur.lines.push(l);
+  }
+  for (const sec of sections) {
+    if (/^br[eè]ves/i.test(sec.head)) { issue.breves = parseBreves(sec.lines); continue; }
+    const m = sec.head.match(/^(?:(\d+)\.\s*)?(.+?)\s+[—–]\s+(.+?)(?:\s*\((p\.[^)]*)\))?$/);
+    const art = { issue: issue.key, num: issue.num, src: issue.source, sub: "", idx: issue.articles.length + 1, rubrique: m ? cap(m[2]) : "", title: m ? m[3] : sec.head, pages: m && m[4] ? m[4] : "",
+      theme: "", themeRaw: "", author: "", blocks: [], clair: "", lexique: [], researchers: "" };
+    art.id = `${issue.key}-${art.idx}`;
+    const body = [], quote = [];
+    let metaDone = false;
+    for (const l of sec.lines) {
+      if (/^\s*---\s*$/.test(l)) continue;
+      if (l.startsWith(">")) { quote.push(l.replace(/^>\s?/, "")); continue; }
+      if (!metaDone && /^\*[^*].*\*$/.test(l.trim())) {
+        const parts = l.trim().slice(1, -1).split(/\s+·\s+/);
+        art.themeRaw = parts[0]; const nt = normTheme(parts[0]); art.theme = nt.theme;
+        const rest = parts.slice(1), au = rest.filter(x => /^par\s/i.test(x)), sb = rest.filter(x => !/^par\s/i.test(x));
+        art.sub = [nt.sub, ...sb].filter(Boolean).join(" › ");
+        art.author = au.join(" · ").replace(/^par\s+/i, "");
+        metaDone = true; continue;
+      }
+      const r = l.trim().match(/^\*Chercheurs\s*:\s*(.+?)\*$/);
+      if (r) { art.researchers = r[1].replace(/\.$/, ""); continue; }
+      if (l.trim()) metaDone = true;
+      body.push(l);
+    }
+    art.blocks = toBlocks(body);
+    art.key = artKey(issue.source, issue.num, art.title);
+    const lk = body.join(" ").match(/\]\((https:\/\/[^)\s]+)\)/);
+    art.link = lk ? lk[1] : (issue.source === "Epsiloon" ? "https://www.epsiloon.com/compte/reader.html" : "");
+    art.dateISO = issue.dateISO || frDate(issue.date);
+    parseClair(quote, art);
+    art.text = plain([art.title, art.rubrique, art.sub, art.src, ...art.blocks.flatMap(b => b.items || [b.text]), art.clair, art.researchers, art.author].join(" \n "));
+    issue.articles.push(art);
+  }
+  return issue;
+}
+function toBlocks(lines) {
+  const out = []; let para = [], list = null;
+  const flush = () => { if (para.length) { out.push({ type: "p", text: para.join(" ") }); para = []; } };
+  for (const raw of lines) {
+    const l = raw.trim();
+    if (!l) { flush(); list = null; continue; }
+    if (l.startsWith("- ")) {
+      flush(); if (!list) { list = { type: "ul", items: [] }; out.push(list); }
+      list.items.push(l.slice(2)); continue;
+    }
+    list = null; para.push(l);
+  }
+  flush(); return out;
+}
+function parseClair(q, art) {
+  const txt = q.join("\n");
+  const m = txt.match(/\*\*En clair\*\*\s*[—–-]?\s*([\s\S]*?)(?=\*\*Lexique\s*:\*\*|$)/);
+  if (m) art.clair = m[1].replace(/\n+/g, " ").trim();
+  const lx = txt.match(/\*\*Lexique\s*:\*\*([\s\S]*)$/);
+  if (!lx) return;
+  let entries = [];
+  const rest = lx[1].trim();
+  if (/^\s*-\s+/m.test(rest)) entries = rest.split("\n").map(s => s.trim()).filter(s => s.startsWith("- ")).map(s => s.slice(2));
+  else entries = rest.split(/\s+;\s+/);
+  for (const e of entries) {
+    const mm = e.trim().match(/^\*\*(.+?)\*\*\s*:\s*(.+)$/);
+    if (mm) art.lexique.push({ term: mm[1].trim(), def: mm[2].trim().replace(/\.$/, ".") });
+  }
+}
+function parseBreves(lines) {
+  const groups = []; let g = null; let n = 0;
+  for (const raw of lines) {
+    const l = raw.trim();
+    if (!l || l === "---") continue;
+    const h = l.match(/^\*\*(.+?)\*\*\s*(?::\s*(.*))?$/);
+    if (h && !l.startsWith("- ")) {
+      const hm = h[1].match(/^(.+?)\s*\((p\.[^)]*)\)$/);
+      g = { name: hm ? hm[1] : h[1], pages: hm ? hm[2] : "", items: [], text: h[2] || "" };
+      groups.push(g); continue;
+    }
+    if (!g) continue;
+    if (l.startsWith("- ")) {
+      const it = l.slice(2); const sm = it.match(/^\*(.+?)\*\s*:\s*(.+)$/);
+      g.items.push(sm ? { sub: sm[1], text: sm[2] } : { text: it });
+    } else g.text += (g.text ? " " : "") + l;
+  }
+  for (const gr of groups) for (const it of gr.items) it.id = `b${++n}`;
+  return groups;
+}
+
+/* ---------- État ---------- */
+const S = { issues: [], arts: [], gloss: new Map(), termRx: [], status: {}, theme: "", q: "", src: "" };
+const inSrc = x => !S.src || x === S.src;
+const srcBar = () => `<div class="srcbar">${["", ...SOURCES].map(x => `<button class="tchip" data-src="${esc(x)}" aria-pressed="${S.src === x}">${x ? esc(x) : "Toutes les sources"}</button>`).join("")}</div>`;
+
+/* ---------- Glossaire ---------- */
+function addTerm(term, def, src, general, aliases) {
+  const key = norm(term);
+  let g = S.gloss.get(key);
+  if (!g) { g = { term, def, general, sources: [], variants: new Set() }; S.gloss.set(key, g); }
+  else if (g.general && !general) { g.def = def; g.term = term; g.general = false; }
+  if (src && !g.sources.some(s => s.id === src.id)) g.sources.push(src);
+  const vs = [term, ...(aliases || [])];
+  for (const v of vs) { g.variants.add(v); if (v.includes(" / ")) v.split(" / ").forEach(p => g.variants.add(p.trim())); }
+}
+function buildTermRx() {
+  const list = [];
+  for (const [key, g] of S.gloss) for (const v of g.variants) {
+    if (v.includes(" / ")) continue;
+    const pat = v.trim().split(/\s+/).map(w => {
+      const base = w.length > 3 ? w.replace(/[sx]$/i, "") : w;
+      const e = base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return w.length > 3 ? e + "(?:s|x)?" : e;
+    }).join("\\s+");
+    list.push({ key, len: v.length, rx: new RegExp(`^(?:${pat})$`, "iu"), pat });
+  }
+  list.sort((a, b) => b.len - a.len);
+  S.termList = list;
+  S.termRx = list.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.map(x => x.pat).join("|")})(?![\\p{L}\\p{N}])`, "giu") : null;
+}
+function keyFor(match) { const f = S.termList.find(x => x.rx.test(match)); return f && f.key; }
+function linkTerms(root) {
+  if (!S.termRx) return;
+  root.querySelectorAll("[data-terms] p, [data-terms] li").forEach(el => {
+    const seen = new Set();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      if (node.parentElement.closest(".term, dt")) continue;
+      const t = node.nodeValue; S.termRx.lastIndex = 0;
+      let m, last = 0, frag = null;
+      while ((m = S.termRx.exec(t))) {
+        const key = keyFor(m[0]);
+        if (!key || seen.has(key)) continue;
+        seen.add(key); frag = frag || document.createDocumentFragment();
+        frag.append(t.slice(last, m.index));
+        const sp = document.createElement("span");
+        sp.className = "term"; sp.tabIndex = 0; sp.setAttribute("role", "button"); sp.dataset.k = key; sp.textContent = m[0];
+        frag.append(sp); last = m.index + m[0].length;
+      }
+      if (frag) { frag.append(t.slice(last)); node.replaceWith(frag); }
+    }
+  });
+}
+
+/* ---------- Suivi lu / à lire (compte claude.ai si dispo, sinon ce navigateur) ---------- */
+const LS = "epsiloon-suivi-v1";
+try { S.status = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { S.status = {}; }
+let remote = null, chain = Promise.resolve(), syncMsg = "Suivi enregistré dans ce navigateur.";
+function saveStatus() {
+  try { localStorage.setItem(LS, JSON.stringify(S.status)); } catch (e) {}
+  if (remote) { const snap = { items: { ...S.status }, updatedAt: new Date().toISOString() }; chain = chain.then(() => remote.set(snap)).catch(() => {}); }
+}
+async function connectStore() {
+  try {
+    if (!window.claude || !window.claude.use) return;
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    if (!db || !user) return;
+    const id = await user.id(); if (!id) return;
+    const ref = db.collection("data/users/" + id).doc("suivi");
+    const snap = await Promise.race([ref.get(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 10000))]);
+    remote = ref;
+    if (snap.exists) { const items = (snap.data() || {}).items || {}; S.status = { ...S.status, ...items }; try { localStorage.setItem(LS, JSON.stringify(S.status)); } catch (e) {} }
+    else if (Object.keys(S.status).length) saveStatus();
+    syncMsg = "Suivi synchronisé avec ton compte (mobile et ordinateur).";
+    render(false);
+  } catch (e) { /* on garde le suivi local */ }
+}
+function setStatus(id, st) {
+  if (S.status[id] === st) delete S.status[id]; else S.status[id] = st;
+  saveStatus(); refreshStatusUI();
+}
+function issueProgress(iss) { const n = iss.articles.length; const lu = iss.articles.filter(a => S.status[a.id] === "lu").length; return { n, lu }; }
+
+/* ---------- Favoris : Google Sheet « Index lecture – toutes sources », onglet Favoris ---------- */
+const SHEET_ID = "17p4oabtxjxcz5N1rFqw6MubxE_KEPCqtvZCCF0FmVjg";
+const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`;
+const FAV_SHEET_GID = 2, GS = "Google Sheets";
+const LF = "liseuse-favoris-v1", LQ = "liseuse-favoris-queue-v1";
+const F = { map: new Map(), queue: [], state: "local", msg: "Favoris gardés sur cet appareil en attendant la connexion à Google Sheets.", mcp: null, busy: false };
+try { (JSON.parse(localStorage.getItem(LF) || "[]") || []).forEach(f => F.map.set(f.key, f)); } catch (e) {}
+try { F.queue = JSON.parse(localStorage.getItem(LQ) || "[]") || []; } catch (e) { F.queue = []; }
+const saveFavLocal = () => { try { localStorage.setItem(LF, JSON.stringify([...F.map.values()])); localStorage.setItem(LQ, JSON.stringify(F.queue)); } catch (e) {} };
+const isFav = a => F.map.has(a.key);
+const nowIso = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+function favFromArt(a) { return { key: a.key, src: a.src, num: String(a.num), date: a.dateISO || "", title: a.title, theme: a.theme || "", link: a.link || "", added: nowIso(), note: "" }; }
+const favRow = f => [f.key, f.src, f.num, f.date, f.title, f.theme, f.link, f.added, f.note || ""];
+function toggleFav(a) {
+  if (F.map.has(a.key)) { F.map.delete(a.key); F.queue = F.queue.filter(q => q.key !== a.key || q.op !== "add"); F.queue.push({ op: "del", key: a.key }); }
+  else { const f = favFromArt(a); F.map.set(a.key, f); F.queue = F.queue.filter(q => q.key !== a.key || q.op !== "del"); F.queue.push({ op: "add", key: a.key, fav: f }); }
+  saveFavLocal(); refreshStatusUI(); flushFav();
+}
+/* Lit le contenu d'une réponse de connecteur, quelle que soit sa forme */
+function payloadOf(res) {
+  let p = res && ("payload" in res) ? res.payload : res;
+  const dig = x => {
+    if (x == null) return null;
+    if (typeof x === "string") { try { return dig(JSON.parse(x)); } catch (e) { return null; } }
+    if (Array.isArray(x)) { for (const y of x) { const r = dig(y && y.text !== undefined ? y.text : y); if (r) return r; } return null; }
+    if (typeof x === "object") { if (Array.isArray(x.values) || x.range || x.updatedRange || x.spreadsheetId) return x;
+      for (const k of ["structuredContent", "content", "result", "data"]) if (x[k] !== undefined) { const r = dig(x[k]); if (r) return r; } }
+    return null;
+  };
+  return dig(p) || {};
+}
+function findKey(res, key) {
+  const seen = new Set();
+  const dig = x => {
+    if (x == null) return undefined;
+    if (typeof x === "string") { const t = x.trim(); if (t[0] === "{" || t[0] === "[") { try { return dig(JSON.parse(t)); } catch (e) {} } return undefined; }
+    if (typeof x !== "object" || seen.has(x)) return undefined; seen.add(x);
+    if (!Array.isArray(x) && key in x) return x[key];
+    for (const v of Array.isArray(x) ? x : Object.values(x)) { const r = dig(v); if (r !== undefined) return r; }
+    return undefined;
+  };
+  return dig(res && ("payload" in res) ? res.payload : res);
+}
+async function gs(tool, input) { return payloadOf(await F.mcp.callTool(GS, tool, input)); }
+function setFavState(state, msg) { F.state = state; F.msg = msg; const el = document.getElementById("favnote"); if (el) el.outerHTML = favNoteHTML(); }
+async function connectFav() {
+  try {
+    if (!window.claude || !window.claude.use) return;
+    F.mcp = await window.claude.use("mcp");
+    if (!F.mcp) { setFavState("local", "Pas connecté à Google : favoris gardés sur cet appareil, ils seront envoyés à la prochaine connexion."); return; }
+    await pullFav();
+  } catch (e) { setFavState("err", "Google Sheets n'a pas répondu. Tes favoris restent sur cet appareil."); }
+}
+async function pullFav() {
+  setFavState("wait", "Lecture des favoris dans Google Sheets…");
+  const r = await gs("get_values", { spreadsheetId: SHEET_ID, range: "Favoris!A2:I2000" });
+  const rows = (r.values || []).filter(x => x && x[0]);
+  const m = new Map();
+  for (const x of rows) m.set(x[0], { key: x[0], src: x[1] || "", num: x[2] || "", date: x[3] || "", title: x[4] || "", theme: x[5] || "", link: x[6] || "", added: x[7] || "", note: x[8] || "" });
+  for (const q of F.queue) { if (q.op === "add") m.set(q.key, q.fav); else m.delete(q.key); }
+  F.map = m; saveFavLocal(); render(false);
+  await flushFav(true);
+}
+async function flushFav(force) {
+  if (!F.mcp || (F.busy && !force)) return;
+  if (!F.queue.length) { setFavState("ok", `${F.map.size} favori${F.map.size > 1 ? "s" : ""} enregistré${F.map.size > 1 ? "s" : ""} dans Google Sheets.`); return; }
+  F.busy = true; setFavState("wait", "Enregistrement dans Google Sheets…");
+  try {
+    while (F.queue.length) {
+      const q = F.queue[0];
+      const col = await gs("get_values", { spreadsheetId: SHEET_ID, range: "Favoris!A1:A2000" });
+      const ids = (col.values || []).map(x => (x && x[0]) || "");
+      const idx = ids.indexOf(q.key);
+      if (q.op === "add" && idx < 0) await gs("append_values", { spreadsheetId: SHEET_ID, range: "Favoris!A1", values: [favRow(q.fav)] });
+      if (q.op === "del" && idx > 0) await gs("update_spreadsheet", { spreadsheetId: SHEET_ID, requests: [{ deleteDimension: { range: { sheetId: FAV_SHEET_GID, dimension: "ROWS", startIndex: idx, endIndex: idx + 1 } } }] });
+      F.queue.shift(); saveFavLocal();
+    }
+    setFavState("ok", `${F.map.size} favori${F.map.size > 1 ? "s" : ""} enregistré${F.map.size > 1 ? "s" : ""} dans Google Sheets.`);
+  } catch (e) {
+    setFavState("err", `Envoi vers Google Sheets en échec (${F.queue.length} en attente). Ils restent sur cet appareil.`);
+  } finally { F.busy = false; }
+}
+function favNoteHTML() {
+  const cls = F.state === "ok" ? "ok" : F.state === "wait" ? "wait" : F.state === "err" ? "err" : "";
+  return `<div class="favnote" id="favnote"><span class="dotsync ${cls}"></span><span>${esc(F.msg)}</span>
+    <a href="${SHEET_URL}" target="_blank" rel="noopener">Ouvrir la Google Sheet ↗</a>${F.mcp && F.state !== "wait" ? `<button data-favsync>Resynchroniser</button>` : ""}</div>`;
+}
+
+/* ---------- Icônes ---------- */
+const IC = {
+  check: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg>',
+  mark: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 2h8v12l-4-3-4 3z"/></svg>',
+  chev: '<svg class="chev" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+  search: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>',
+  list: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4.5h12M3 9h12M3 13.5h8"/></svg>'
+};
+
+/* ---------- Rendus ---------- */
+const app = document.getElementById("app");
+const favPill = a => isFav(a) ? '<span class="pill fav">★ Favori</span>' : "";
+const stPill = id => S.status[id] === "lu" ? '<span class="pill lu">Lu</span>' : S.status[id] === "alire" ? '<span class="pill alire">À lire</span>' : "";
+const themeChip = a => (a.theme ? `<a class="chip" style="--tc:${themeVar(a.theme)}" href="#theme-${themeSlug(a.theme)}">${esc(a.theme)}</a>` : "") + (a.sub ? `<span class="chip sub">${esc(a.sub)}</span>` : "");
+const statusBtns = (id, a) => `<div class="status" data-status="${id}">
+  <button class="st" data-st="alire" aria-pressed="${S.status[id] === "alire"}">${IC.mark}À lire</button>
+  <button class="st" data-st="lu" aria-pressed="${S.status[id] === "lu"}">${IC.check}Lu</button>
+  ${a ? `<button class="st" data-fav="${esc(a.id)}" aria-pressed="${isFav(a)}">${IC.star}Favori</button>` : ""}</div>`;
+const progressHTML = iss => { const p = issueProgress(iss); return `<div class="progress" data-prog="${iss.key}"><div class="bar"><i style="width:${p.n ? Math.round(100 * p.lu / p.n) : 0}%"></i></div><span>${p.lu}/${p.n} lus</span></div>`; };
+
+const issueCard = iss => `
+    <a class="issue-card" href="#n${iss.key}">
+      <div class="cover${iss.source === "Brief.me" ? " bm" : ""}">${DAILY.has(iss.source) && iss.dateISO ? `<div class="c-top"><span>${esc(iss.source)}</span><span>${esc(iss.month)}</span></div>
+        <div class="c-num"><sup>${esc(dayFr(iss.dateISO, { weekday: "short" }))}</sup>${+iss.dateISO.slice(8)}</div>
+        <div class="c-month">${esc(dayFr(iss.dateISO, { month: "long", year: "numeric" }))}</div>` : `<div class="c-top"><span>${esc(iss.source)}</span><span>${esc(iss.month)}</span></div>
+        <div class="c-num"><sup>n°</sup>${iss.num}</div>`}
+        <div class="c-title">${esc(iss.cover)}</div></div>
+      <div class="c-body">${iss.also ? `<p class="also">Aussi : ${fmt(iss.also)}</p>` : ""}
+        <div class="eyebrow">${iss.date ? `Paru le ${esc(iss.date)}` : ""}<span>· ${iss.articles.length} articles</span></div>
+        ${progressHTML(iss)}</div>
+    </a>`;
+function viewLibrary() {
+  const list = S.issues.filter(i => inSrc(i.source));
+  const shelves = SOURCES.filter(inSrc).map(src => { const l = list.filter(i => i.source === src); return l.length ? `<h2 class="shelf-title">${esc(src)}</h2><div class="shelf">${l.map(issueCard).join("")}</div>` : ""; }).join("");
+  return `<div class="view-head"><div><h1>Ma bibliothèque</h1><p>${list.length} numéro${list.length > 1 ? "s" : ""} résumé${list.length > 1 ? "s" : ""}. Touche un numéro pour lire sa fiche.</p></div></div>
+  ${fxNoteHTML()}${srcBar()}${shelves || `<div class="empty">Aucun numéro pour cette source.</div>`}
+  <div class="howto"><b>La suite arrive.</b> Chaque fiche déposée dans Drive › Base de connaissance › Fiches s'ajoute ici à l'ouverture, avec ses articles dans les thèmes communs et ses mots dans le glossaire.</div>`;
+}
+
+function tocHTML(iss) {
+  return `<ul class="toc">${iss.articles.map(a => `<li><a href="#n${iss.key}-${a.idx}" data-toc="${a.id}"><span class="dot ${S.status[a.id] || ""}" data-dot="${a.id}"></span><span><small>${esc(a.rubrique)}</small>${esc(a.title)}</span></a></li>`).join("")}
+    ${iss.breves.length ? `<li><a href="#n${iss.key}-breves" data-toc="${iss.key}-breves"><span></span><span><small>En bref</small>Brèves et rubriques</span></a></li>` : ""}</ul>`;
+}
+function viewIssue(iss) {
+  const arts = iss.articles.map(a => `
+    <article class="art" id="a-${a.id}" data-art="${a.id}"><div class="art-col">
+      <div class="eyebrow"><span class="rub">${esc(a.rubrique)}</span>${a.pages ? `<span>${esc(a.pages)}</span>` : ""}</div>
+      <h2>${esc(a.title)}</h2>
+      <div class="meta">${themeChip(a)}${a.author ? `<span>par ${esc(a.author)}</span>` : ""}</div>
+      ${statusBtns(a.id, a)}
+      <div class="prose" data-terms>${a.blocks.map(b => b.type === "ul" ? `<ul>${b.items.map(i => `<li>${fmt(i)}</li>`).join("")}</ul>` : `<p>${fmt(b.text)}</p>`).join("")}</div>
+      ${a.researchers ? `<p class="researchers">Chercheurs cités : ${esc(a.researchers)}</p>` : ""}
+      ${a.clair || a.lexique.length ? `<details class="clair" open><summary>En clair${IC.chev}</summary><div class="in" data-terms>
+        ${a.clair ? `<p>${fmt(a.clair)}</p>` : ""}
+        ${a.lexique.length ? `<dl class="lexique">${a.lexique.map(x => `<div><dt>${esc(x.term)}</dt><dd>${esc(x.def)}</dd></div>`).join("")}</dl>` : ""}
+      </div></details>` : ""}
+    </div></article>`).join("");
+  const breves = iss.breves.length ? `<section class="breves art" id="a-${iss.key}-breves" data-art="${iss.key}-breves"><div class="art-col">
+      <h2>Brèves et rubriques</h2>
+      ${iss.breves.map(g => `<div class="bgroup"><h3>${esc(g.name)}${g.pages ? `<span>${esc(g.pages)}</span>` : ""}</h3>
+        <div class="prose" data-terms>${g.text ? `<p>${fmt(g.text)}</p>` : ""}
+        ${g.items.length ? `<ul>${g.items.map(i => `<li id="${iss.key}-${i.id}">${i.sub ? `<span class="sub">${esc(i.sub)} :</span> ` : ""}${fmt(i.text)}</li>`).join("")}</ul>` : ""}</div></div>`).join("")}
+    </div></section>` : "";
+  return `<a class="back" href="#bibliotheque">← Tous les numéros</a>
+  <div class="reader">
+    <aside class="toc-side"><p class="toc-title">Sommaire · ${esc(issueLabel(iss))}</p>${tocHTML(iss)}</aside>
+    <div style="min-width:0">
+      <header class="issue-head">
+        <div class="eyebrow"><span class="rub">${esc(issueLabel(iss))}</span><span>${esc(iss.month)}</span>${iss.date && !DAILY.has(iss.source) ? `<span>paru le ${esc(iss.date)}</span>` : ""}</div>
+        <h1>${esc(iss.cover)}</h1>
+        ${iss.also ? `<p class="also">Aussi en une : ${fmt(iss.also)}</p>` : ""}
+        ${iss.note ? `<p class="note">Temps de lecture : ${fmt(iss.note)}</p>` : ""}
+        ${progressHTML(iss)}
+      </header>
+      <div class="mobile-toc"><button id="opentoc" aria-haspopup="dialog">${IC.list}<span id="curart">${esc(iss.articles[0] ? iss.articles[0].title : "Sommaire")}</span><em>Sommaire</em></button></div>
+      ${arts}${breves}
+    </div>
+  </div>`;
+}
+
+function search(q) {
+  const words = norm(q).split(/\s+/).filter(w => w.length > 1);
+  if (!words.length) return { arts: [], breves: [], terms: [] };
+  const hit = t => { const n = norm(t); return words.every(w => n.includes(w)); };
+  const arts = S.arts.filter(a => hit(a.text)).map(a => ({ a, snip: snippet(a.text, words) }));
+  const breves = [];
+  for (const iss of S.issues) for (const g of iss.breves) {
+    for (const it of g.items) { const t = plain((it.sub ? it.sub + " : " : "") + it.text); if (hit(t)) breves.push({ iss, g, it, snip: snippet(t, words) }); }
+    if (g.text && hit(plain(g.text))) breves.push({ iss, g, it: null, snip: snippet(plain(g.text), words) });
+  }
+  const terms = [...S.gloss.values()].filter(g => hit(g.term + " " + g.def));
+  return { arts, breves, terms };
+}
+function snippet(text, words) {
+  const n = norm(text); let i = -1;
+  for (const w of words) { const k = n.indexOf(w); if (k >= 0 && (i < 0 || k < i)) i = k; }
+  const start = Math.max(0, i - 70), end = Math.min(text.length, start + 220);
+  let s = text.slice(start, end), ns = norm(s);
+  let out = "", last = 0; const marks = [];
+  for (const w of words) { let k = 0; while ((k = ns.indexOf(w, k)) >= 0) { marks.push([k, k + w.length]); k += w.length; } }
+  marks.sort((a, b) => a[0] - b[0]);
+  for (const [a, b] of marks) { if (a < last) continue; out += esc(s.slice(last, a)) + "<mark>" + esc(s.slice(a, b)) + "</mark>"; last = b; }
+  out += esc(s.slice(last));
+  return (start > 0 ? "… " : "") + out + (end < text.length ? " …" : "");
+}
+const excerpt = a => { const t = plain(a.blocks.map(b => b.text || (b.items || []).join(" ")).join(" ")); return esc(t.length > 170 ? t.slice(0, 170).replace(/\s+\S*$/, "") + " …" : t); };
+const acard = (a, snip) => `<a class="acard" href="#n${a.issue}-${a.idx}">
+  <div class="row"><div class="eyebrow"><span class="rub">${esc(srcLabel(a.src, a.num, a.dateISO))}</span><span>${esc(a.rubrique)}</span></div><span>${favPill(a)}${stPill(a.id)}</span></div>
+  <h3>${esc(a.title)}</h3><p>${snip || excerpt(a)}</p></a>`;
+
+function viewThemes() {
+  const counts = {}; S.arts.filter(a => inSrc(a.src)).forEach(a => { counts[a.theme] = (counts[a.theme] || 0) + 1; });
+  const extra = Object.keys(counts).filter(t => t && !themeInfo(t));
+  const allThemes = [...THEMES.map(t => t[0]), ...extra];
+  const chips = allThemes.map(t => `<button class="tchip" data-theme="${esc(t)}" style="--tc:${themeVar(t)}" aria-pressed="${S.theme === t}" ${counts[t] ? "" : "disabled"}>${esc(t)} <b>${counts[t] || 0}</b></button>`).join("");
+  return `<div class="view-head"><div><h1>Thèmes</h1><p>Tous les articles de toutes les sources, rangés par thème commun. Cherche un mot pour fouiller aussi les brèves et le glossaire.</p></div></div>
+    <label class="search">${IC.search}<input id="q" type="search" placeholder="Rechercher : pieuvre, Einstein, sucre…" value="${esc(S.q)}" autocomplete="off"></label>
+    <div class="theme-grid">${chips}</div>${srcBar()}
+    <div id="results">${resultsHTML()}</div>`;
+}
+function resultsHTML() {
+  if (S.q.trim().length > 1) {
+    const r = search(S.q); let arts = r.arts.filter(x => inSrc(x.a.src)); if (S.theme) arts = arts.filter(x => x.a.theme === S.theme);
+    if (!arts.length && !r.breves.length && !r.terms.length) return `<div class="empty">Rien trouvé pour « ${esc(S.q)} ». Essaie un autre mot ou un nom de chercheur.</div>`;
+    let h = "";
+    if (arts.length) h += `<h2 class="group-title">Articles <span>${arts.length}</span></h2><div class="cards">${arts.map(x => acard(x.a, x.snip)).join("")}</div>`;
+    if (r.breves.length && !S.theme) h += `<h2 class="group-title">Brèves <span>${r.breves.length}</span></h2><div class="cards">${r.breves.map(b => `<a class="acard" href="#n${b.iss.key}-breves"><div class="eyebrow"><span class="rub">${esc(issueLabel(b.iss))}</span><span>${esc(b.g.name)}</span></div><p>${b.snip}</p></a>`).join("")}</div>`;
+    if (r.terms.length && !S.theme) h += `<h2 class="group-title">Mots du glossaire <span>${r.terms.length}</span></h2><div class="gloss">${r.terms.map(glossItem).join("")}</div>`;
+    return h;
+  }
+  const pool = S.arts.filter(a => inSrc(a.src));
+  const themes = S.theme ? [S.theme] : [...new Set(pool.map(a => a.theme))].sort((a, b) => THEMES.findIndex(t => t[0] === a) - THEMES.findIndex(t => t[0] === b));
+  if (!pool.length) return `<div class="empty">Aucun article pour cette source.</div>`;
+  return themes.map(t => { const list = pool.filter(a => a.theme === t); return `<h2 class="group-title" style="--tc:${themeVar(t)}">${esc(t || "Sans thème")} <span>${list.length}</span></h2><div class="cards">${list.map(a => acard(a)).join("")}</div>`; }).join("");
+}
+
+function glossItem(g) {
+  const src = g.sources.map(s => `<a href="#n${s.issue}-${s.idx}">${esc(s.label)} · ${esc(s.rubrique)}</a>`).join("");
+  return `<div class="gitem" id="mot-${esc(slug(g.term))}"><dfn>${esc(g.term)}</dfn><p>${esc(g.def)}</p><div class="src">${src || '<span>Définition générale</span>'}</div></div>`;
+}
+const slug = s => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function viewWords() {
+  const all = [...S.gloss.values()].sort((a, b) => a.term.localeCompare(b.term, "fr", { sensitivity: "base" }));
+  const fromMag = all.filter(g => !g.general).length;
+  return `<div class="view-head"><div><h1>Mots scientifiques</h1><p>${all.length} mots : ${fromMag} tirés des lexiques des fiches, ${all.length - fromMag} définitions générales. Le glossaire grandit à chaque numéro. Dans les articles, touche un mot souligné en pointillé pour voir sa définition.</p></div></div>
+  <label class="search">${IC.search}<input id="wq" type="search" placeholder="Filtrer les mots…" autocomplete="off"></label>
+  <div id="wlist">${wordsList(all, "")}</div>`;
+}
+function wordsList(all, f) {
+  const n = norm(f.trim());
+  const list = n ? all.filter(g => norm(g.term + " " + g.def).includes(n)) : all;
+  if (!list.length) return `<div class="empty" style="margin-top:18px">Aucun mot ne correspond.</div>`;
+  const groups = {}; list.forEach(g => { const L = norm(g.term).charAt(0).toUpperCase(); (groups[L] = groups[L] || []).push(g); });
+  const letters = Object.keys(groups).sort();
+  return `<nav class="letters">${letters.map(L => `<a href="#mots" data-letter="${L}">${L}</a>`).join("")}</nav>` +
+    letters.map(L => `<h2 class="letter" id="lettre-${L}">${L}</h2><div class="gloss">${groups[L].map(glossItem).join("")}</div>`).join("");
+}
+
+function viewFavoris() {
+  const favs = [...F.map.values()].filter(f => inSrc(f.src)).sort((a, b) => (b.added || "").localeCompare(a.added || ""));
+  const byKey = new Map(S.arts.map(a => [a.key, a]));
+  const cards = favs.map(f => {
+    const a = byKey.get(f.key);
+    if (a) return acard(a);
+    const href = /^https:\/\//.test(f.link) ? f.link : "";
+    return `<${href ? `a href="${esc(href)}" target="_blank" rel="noopener"` : "div"} class="acard"><div class="row"><div class="eyebrow"><span class="rub">${esc(srcLabel(f.src, f.num, f.date))}</span><span>${esc(f.theme)}</span></div><span class="pill fav">★ Favori</span></div>
+      <h3>${esc(f.title)}</h3><p>Fiche absente de cette liseuse${href ? " : ouvrir l'original ↗" : ""}.</p></${href ? "a" : "div"}>`;
+  }).join("");
+  return `<div class="view-head"><div><h1>Mes favoris</h1><p>Les articles que tu as marqués d'une étoile, toutes sources confondues. Ils sont enregistrés dans ta Google Sheet, onglet Favoris, pour être réutilisés par n'importe quelle autre appli.</p></div></div>
+  ${favNoteHTML()}${srcBar()}
+  ${favs.length ? `<div class="cards">${cards}</div>` : `<div class="empty">Aucun favori pour l'instant. Touche « Favori » sous le titre d'un article.</div>`}`;
+}
+
+function viewSuivi() {
+  const alire = S.arts.filter(a => S.status[a.id] === "alire"), lus = S.arts.filter(a => S.status[a.id] === "lu");
+  return `<div class="view-head"><div><h1>Mon suivi</h1><p>Marque un article « À lire » ou « Lu » avec les boutons sous son titre.</p><p class="sync">${esc(syncMsg)}</p></div></div>
+  <h2 class="group-title" style="--tc:var(--term)">À lire <span>${alire.length}</span></h2>
+  ${alire.length ? `<div class="cards">${alire.map(a => acard(a)).join("")}</div>` : `<div class="empty">Rien de côté pour l'instant. Touche « À lire » sous un article pour le garder ici.</div>`}
+  <h2 class="group-title" style="--tc:var(--ok)">Lus <span>${lus.length}</span></h2>
+  ${lus.length ? `<div class="cards">${lus.map(a => acard(a)).join("")}</div>` : `<div class="empty">Aucun article marqué lu.</div>`}
+  <h2 class="group-title">Par numéro</h2>
+  <div class="cards">${S.issues.map(iss => `<a class="acard" href="#n${iss.key}"><div class="eyebrow"><span class="rub">${esc(issueLabel(iss))}</span><span>${esc(iss.month)}</span></div><h3>${esc(iss.cover)}</h3>${progressHTML(iss)}</a>`).join("")}</div>`;
+}
+
+/* ---------- Cinéma : Google Sheet « Index lecture », onglet Films ---------- */
+const LCINE = "liseuse-films-v1";
+const CN = { rows: [], loaded: false, state: "", msg: "", tab: "jour", genre: "", dir: "", age: "", kid: "", q: "", open: new Set(), busy: false };
+const CCOL = ["id", "title", "year", "director", "actors", "genre", "duration", "age", "synopsis", "notePresse", "noteSpectateurs", "streaming", "allocine", "proposedOn", "answer", "fav", "avis", "kids"];
+const ANS = { vu5: ["5", "Adoré"], vu4: ["4", "Aimé"], vu3: ["3", "Mitigé"], vu2: ["2", "Bof"], vu1: ["1", "Pas aimé"], pas_tente: ["", "Pas vu, ça me tente"], pas_bof: ["", "Pas vu, sans intérêt"], "": ["", "À noter"] };
+const SEEN = ["vu5", "vu4", "vu3", "vu2", "vu1"];
+const KIDS = ["Paul", "Louis", "Clement", "Huijun"];
+const AGES = ["Tout public", "Dès 6 ans", "Dès 8-10 ans", "Interdit -12 ans", "Interdit -16 ans", "Non renseigné"];
+try { const c = JSON.parse(localStorage.getItem(LCINE) || "null"); if (c && Array.isArray(c)) { CN.rows = c; CN.loaded = true; } } catch (e) {}
+const rowToFilm = (r, i) => { const o = { row: i + 2 }; CCOL.forEach((k, j) => { o[k] = r[j] == null ? "" : String(r[j]); }); o.fav = /^(oui|true|1|x)$/i.test(o.fav); return o; };
+let cineMcp = null;
+async function cineConn() { if (cineMcp) return cineMcp; if (!window.claude || !window.claude.use) return null; cineMcp = await window.claude.use("mcp"); return cineMcp; }
+function setCineState(state, msg) { CN.state = state; CN.msg = msg; const el = document.getElementById("cinenote"); if (el) el.outerHTML = cineNoteHTML(); }
+function cineNoteHTML() {
+  const cls = CN.state === "ok" ? "ok" : CN.state === "wait" ? "wait" : CN.state === "err" ? "err" : "";
+  return `<div class="favnote" id="cinenote"><span class="dotsync ${cls}"></span><span>${esc(CN.msg || "")}</span><a href="${SHEET_URL}" target="_blank" rel="noopener">Ouvrir l'onglet Films ↗</a></div>`;
+}
+async function loadFilms() {
+  try {
+    const m = await cineConn();
+    if (!m) { setCineState("local", CN.loaded ? "Films gardés sur cet appareil : Google Sheets indisponible ici." : "Connecte-toi à Google (bouton en haut) pour voir tes films."); return; }
+    setCineState("wait", "Lecture de tes films dans Google Sheets…");
+    const r = await m.callTool(GS, "get_values", { spreadsheetId: SHEET_ID, range: "Films!A2:R5000" });
+    const vals = findKey(r, "values") || [];
+    CN.rows = vals.map(rowToFilm).filter(f => f.id && f.title);
+    CN.loaded = true;
+    try { localStorage.setItem(LCINE, JSON.stringify(CN.rows)); } catch (e) {}
+    setCineState("ok", `${CN.rows.length} films, synchronisés avec Google Sheets.`);
+    if (parseHash().view === "cinema") drawCine();
+  } catch (e) { setCineState("err", "Google Sheets n'a pas répondu : dernière liste connue affichée."); }
+}
+/* Enregistre réponse / favori dans la ligne du film (colonnes O et P), en retrouvant la ligne par son ID */
+async function saveFilm(f) {
+  try { localStorage.setItem(LCINE, JSON.stringify(CN.rows)); } catch (e) {}
+  const m = await cineConn();
+  if (!m) { setCineState("err", "Pas de connexion à Google Sheets : modification gardée sur cet appareil seulement."); return; }
+  setCineState("wait", "Enregistrement…");
+  try {
+    const col = await m.callTool(GS, "get_values", { spreadsheetId: SHEET_ID, range: "Films!A1:A5000" });
+    const ids = (findKey(col, "values") || []).map(x => (x && x[0]) || "");
+    const idx = ids.indexOf(f.id);
+    if (idx < 1) throw new Error("introuvable");
+    await m.callTool(GS, "update_values", { spreadsheetId: SHEET_ID, range: `Films!O${idx + 1}:Q${idx + 1}`, values: [[f.answer || "", f.fav ? "oui" : "", f.avis || ""]] });
+    setCineState("ok", `« ${f.title} » enregistré dans Google Sheets.`);
+  } catch (e) { setCineState("err", `« ${f.title} » non enregistré dans Google Sheets. Réessaie.`); }
+}
+const fGenres = f => f.genre.split(",").map(x => x.trim()).filter(Boolean).map(x => x.charAt(0).toLocaleUpperCase("fr") + x.slice(1).toLocaleLowerCase("fr"));
+function fAge(f) { const a = norm(f.age); if (!a) return AGES[5]; if (/16/.test(a)) return AGES[4]; if (/12/.test(a)) return AGES[3]; if (/(des|dès) ?(8|10)|8 ans|10 ans/.test(a)) return AGES[2]; if (/(des|dès) ?[3-6]|[3-6] ans/.test(a)) return AGES[1]; return AGES[0]; }
+const fKids = f => f.kids.split(",").map(x => x.trim()).filter(Boolean);
+const fMatch = f => !CN.q || norm([f.title, f.director, f.actors, f.genre].join(" ")).includes(CN.q);
+function tabKeys() { return CN.tab === "vus" || CN.tab === "fav" ? SEEN : CN.tab === "pas" ? ["", "pas_tente", "pas_bof"] : [...SEEN, "", "pas_tente", "pas_bof"]; }
+function cineChips(id, label, list, cur) {
+  return `<div class="cchips" data-cf="${id}"><span class="clbl">${esc(label)}</span>${[["", "Tous"], ...list].map(([v, t]) => `<button class="tchip" data-cv="${esc(v)}" aria-pressed="${cur === v}">${esc(t)}</button>`).join("")}</div>`;
+}
+const ytUrl = f => "https://www.youtube.com/results?search_query=" + encodeURIComponent(`${f.title} ${f.year} bande-annonce VF`);
+function filmCard(f) {
+  const o = CN.open.has(f.id), sc = (ANS[f.answer] || ANS[""])[0];
+  const al = /^https:\/\//.test(f.allocine) ? f.allocine : "https://www.allocine.fr/rechercher/?q=" + encodeURIComponent(f.title);
+  const meta = [f.director, f.genre, f.duration].filter(Boolean).join(" · ");
+  const notes = [f.noteSpectateurs ? `spectateurs ${f.noteSpectateurs.replace(".", ",")}/5` : "", f.notePresse ? `presse ${f.notePresse.replace(".", ",")}/5` : ""].filter(Boolean).join(" · ");
+  return `<div class="film${o ? " o" : ""}" data-fid="${esc(f.id)}">
+    <div class="fhead" data-ftog tabindex="0" role="button" aria-expanded="${o}">
+      <div class="ftitle">${esc(f.title)} <span>${esc(f.year)}</span></div>
+      <div class="fmeta">${esc(meta)}</div>
+      ${f.streaming && !/^aucun/i.test(f.streaming) ? `<div class="fstream">${esc(f.streaming)}</div>` : ""}
+    </div>
+    <div class="fside">
+      <button class="fico fav" data-ffav aria-pressed="${f.fav}" aria-label="Favori" title="Favori">${f.fav ? "★" : "☆"}</button>
+      <a class="fico" href="${esc(ytUrl(f))}" target="_blank" rel="noopener" title="Bande-annonce" aria-label="Bande-annonce">▶</a>
+      <a class="fico" href="${esc(al)}" target="_blank" rel="noopener" title="Allociné" aria-label="Fiche Allociné">A</a>
+      ${sc ? `<b class="fscore s${sc}">${sc}</b>` : ""}
+    </div>
+    ${o ? `<div class="fdet">
+      ${f.synopsis ? `<p>${esc(f.synopsis)}</p>` : ""}
+      ${f.actors ? `<p><b>Avec</b> ${esc(f.actors)}</p>` : ""}
+      ${f.age ? `<p><b>Âge</b> ${esc(f.age)}</p>` : ""}
+      ${notes ? `<p><b>Allociné</b> ${esc(notes)}</p>` : ""}
+      ${f.streaming ? `<p><b>Où le voir</b> ${esc(f.streaming)}</p>` : ""}
+      ${fKids(f).length ? `<p><b>Pour</b> ${esc(fKids(f).join(", "))}</p>` : ""}
+      <div class="frate"><span>Ma note</span>${[1, 2, 3, 4, 5].map(n => `<button class="s${n}" data-fans="vu${n}" aria-pressed="${f.answer === "vu" + n}">${n}</button>`).join("")}
+        <button data-fans="pas_tente" aria-pressed="${f.answer === "pas_tente"}">Ça me tente</button><button data-fans="pas_bof" aria-pressed="${f.answer === "pas_bof"}">Bof</button></div>
+    </div>` : ""}
+  </div>`;
+}
+const VU_OPTS = [["vu5", "Vu · adoré (5)"], ["vu4", "Vu · aimé (4)"], ["vu3", "Vu · mitigé (3)"], ["vu2", "Vu · bof (2)"], ["vu1", "Vu · pas aimé (1)"]];
+const PAS_OPTS = [["pas_tente", "Pas vu · ça me tente"], ["pas_bof", "Pas vu · bof"]];
+function dayCard(f) {
+  const al = /^https:\/\//.test(f.allocine) ? f.allocine : "https://www.allocine.fr/rechercher/?q=" + encodeURIComponent(f.title);
+  const img = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(`${f.title} ${f.year} affiche film`);
+  const rates = [f.noteSpectateurs ? `<span><b>${esc(f.noteSpectateurs.replace(".", ","))}/5</b> spectateurs</span>` : "", f.notePresse ? `<span><b>${esc(f.notePresse.replace(".", ","))}/5</b> presse</span>` : ""].filter(Boolean).join("");
+  const grp = (label, opts) => `<fieldset class="dgrp"><legend>${label}</legend><div class="dopts">${opts.map(([v, t]) => `<button class="dopt" data-fans="${v}" aria-pressed="${f.answer === v}">${t}</button>`).join("")}</div></fieldset>`;
+  return `<section class="dcard" data-fid="${esc(f.id)}">
+    <div class="dtop"><h2>${esc(f.title)} <span>(${esc(f.year)})</span></h2><button class="fico fav" data-ffav aria-pressed="${f.fav}" aria-label="Favori" title="Favori">${f.fav ? "★" : "☆"}</button></div>
+    <div class="fmeta">${esc([f.director, f.genre, f.duration].filter(Boolean).join(" · "))}</div>
+    ${f.actors ? `<div class="fmeta">Avec ${esc(f.actors)}</div>` : ""}
+    ${f.age ? `<div class="dage">Âge : ${esc(f.age)}</div>` : ""}
+    ${f.synopsis ? `<p class="dsyn">${esc(f.synopsis)}</p>` : ""}
+    ${rates ? `<div class="drates">${rates}<span class="muted">Allociné</span></div>` : ""}
+    ${f.streaming ? `<div class="fstream">${esc(f.streaming)}</div>` : ""}
+    <div class="dlinks"><a href="${esc(img)}" target="_blank" rel="noopener">Voir l'affiche</a><a href="${esc(ytUrl(f))}" target="_blank" rel="noopener">Bande-annonce YouTube</a><a href="${esc(al)}" target="_blank" rel="noopener">Fiche Allociné</a></div>
+    ${grp("Je l'ai vu", VU_OPTS)}${grp("Je ne l'ai pas vu", PAS_OPTS)}
+    <textarea class="davis" data-favis placeholder="Un avis ? (facultatif)" aria-label="Avis facultatif sur ${esc(f.title)}">${esc(f.avis)}</textarea>
+  </section>`;
+}
+const avisTimers = {};
+function viewCinema() {
+  return `<div class="view-head"><div><h1>Cinéma</h1><p>Tous les films proposés, notés ou à découvrir. Touche un film pour le synopsis et ta note ; ★ pour le mettre en favori.</p></div></div>
+  ${cineNoteHTML()}
+  <label class="search">${IC.search}<input id="cq" type="search" placeholder="Rechercher un film, un acteur, un réalisateur…" value="${esc(CN.q)}" autocomplete="off"></label>
+  <div id="cinebody"></div>`;
+}
+function drawCine() {
+  const box = document.getElementById("cinebody"); if (!box) return;
+  if (!CN.loaded) { box.innerHTML = `<div class="loading">Chargement des films…</div>`; return; }
+  const all = CN.rows;
+  const lastDay = all.reduce((m, f) => f.proposedOn > m ? f.proposedOn : m, "");
+  const counts = { jour: all.filter(f => f.proposedOn === lastDay).length, vus: all.filter(f => SEEN.includes(f.answer)).length, pas: all.filter(f => !SEEN.includes(f.answer)).length, fav: all.filter(f => f.fav).length, tout: all.length };
+  const tabs = [["jour", "Du jour"], ["vus", "Vus et notés"], ["pas", "À découvrir"], ["fav", "★ Favoris"], ["tout", "Tout"]];
+  if (CN.tab === "jour" && !CN.q) {
+    const day = all.filter(f => f.proposedOn === lastDay);
+    box.innerHTML = `<div class="srcbar">${tabs.map(([k, t]) => `<button class="tchip" data-ctab="${k}" aria-pressed="${CN.tab === k}">${t} <b>${counts[k]}</b></button>`).join("")}</div>`
+      + (lastDay ? `<p class="muted" style="margin:0 0 14px">Films proposés le ${esc(dayFr(lastDay, { weekday: "long", day: "numeric", month: "long" }))}. Un tap par film, l'avis est facultatif.</p>` : "")
+      + (day.length ? `<div class="dayfilms">${day.map(dayCard).join("")}</div>` : `<div class="empty">Aucun film pour l'instant. Reviens demain.</div>`);
+    return;
+  }
+  const keys = CN.q ? [...SEEN, "", "pas_tente", "pas_bof"] : tabKeys();
+  const pool = all.filter(f => keys.includes(f.answer || "") && fMatch(f) && (CN.q || CN.tab !== "fav" || f.fav));
+  const cnt = (fn) => { const c = {}; pool.forEach(f => [].concat(fn(f)).forEach(x => { c[x] = (c[x] || 0) + 1; })); return c; };
+  const gc = cnt(fGenres), dc = cnt(f => f.director ? [f.director] : []), ac = cnt(fAge), kc = cnt(fKids);
+  if (CN.genre && !gc[CN.genre]) CN.genre = ""; if (CN.dir && !dc[CN.dir]) CN.dir = ""; if (CN.age && !ac[CN.age]) CN.age = ""; if (CN.kid && !kc[CN.kid]) CN.kid = "";
+  const sortc = c => Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b, "fr")).map(k => [k, `${k} ${c[k]}`]);
+  const dirs = sortc(dc).filter(([k]) => dc[k] > 1);
+  const list = pool.filter(f => (!CN.genre || fGenres(f).includes(CN.genre)) && (!CN.dir || f.director === CN.dir) && (!CN.age || fAge(f) === CN.age) && (!CN.kid || fKids(f).includes(CN.kid)));
+  let html = `<div class="srcbar">${tabs.map(([k, t]) => `<button class="tchip" data-ctab="${k}" aria-pressed="${CN.tab === k && !CN.q}">${t} <b>${counts[k]}</b></button>`).join("")}</div>`;
+  html += cineChips("genre", "Genre", sortc(gc), CN.genre);
+  if (dirs.length) html += cineChips("dir", "Réalisateur", dirs, CN.dir);
+  html += cineChips("age", "Âge", AGES.filter(a => ac[a]).map(a => [a, `${a} ${ac[a]}`]), CN.age);
+  if (Object.keys(kc).length) html += cineChips("kid", "Pour", KIDS.filter(k => kc[k]).map(k => [k, `${k} ${kc[k]}`]), CN.kid);
+  let body = "";
+  for (const k of keys) {
+    const g = list.filter(f => (f.answer || "") === k).sort((a, b) => (+a.year || 9999) - (+b.year || 9999) || a.title.localeCompare(b.title, "fr"));
+    if (g.length) body += `<h2 class="group-title">${esc(ANS[k][1])} <span>${g.length}</span></h2><div class="films">${g.map(filmCard).join("")}</div>`;
+  }
+  box.innerHTML = html + (body || `<div class="empty">Aucun film ne correspond.</div>`);
+}
+function cineClick(e) {
+  const box = e.target.closest("#cinebody"); if (!box) return false;
+  const t = e.target.closest("[data-ctab]"); if (t) { CN.tab = t.dataset.ctab; CN.q = ""; const q = document.getElementById("cq"); if (q) q.value = ""; drawCine(); return true; }
+  const cv = e.target.closest("[data-cv]"); if (cv) { CN[cv.closest("[data-cf]").dataset.cf] = cv.dataset.cv; drawCine(); return true; }
+  const card = e.target.closest("[data-fid]"); if (!card) return false;
+  const f = CN.rows.find(x => x.id === card.dataset.fid); if (!f) return true;
+  if (e.target.closest("[data-ffav]")) { f.fav = !f.fav; drawCine(); saveFilm(f); return true; }
+  const an = e.target.closest("[data-fans]"); if (an) { f.answer = f.answer === an.dataset.fans ? "" : an.dataset.fans; drawCine(); saveFilm(f); return true; }
+  if (e.target.closest("a")) return true;
+  if (e.target.closest("[data-ftog]")) { if (CN.open.has(f.id)) CN.open.delete(f.id); else CN.open.add(f.id); drawCine(); return true; }
+  return true;
+}
+
+/* ---------- Routage ---------- */
+let currentIssue = null, spy = null;
+function parseHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  let m;
+  if ((m = h.match(/^n([a-z]*\d+)(?:-(\d+|breves))?$/))) return { view: "issue", key: m[1], part: m[2] || "" };
+  if ((m = h.match(/^theme-([a-z0-9-]+)$/))) return { view: "themes", theme: m[1] };
+  if (h === "cinema-jour") { CN.tab = "jour"; return { view: "cinema" }; }
+  if (["themes", "mots", "suivi", "favoris", "cinema"].includes(h)) return { view: h };
+  return { view: "bibliotheque" };
+}
+function render(scroll = true) {
+  const r = parseHash(); closeCard(); closeToc();
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-current", t.dataset.tab === (r.view === "issue" ? "bibliotheque" : r.view) ? "page" : "false"));
+  if (spy) { spy.disconnect(); spy = null; }
+  if (r.view === "issue") {
+    const iss = S.issues.find(i => i.key === r.key);
+    if (!iss) { app.innerHTML = `<div class="empty">Le numéro ${esc(r.key)} n'est pas encore dans la liseuse. <a href="#bibliotheque">Voir les numéros</a></div>`; return; }
+    if (currentIssue !== iss.key || !scroll) { app.innerHTML = viewIssue(iss); linkTerms(app); currentIssue = iss.key; setupSpy(); }
+    else setupSpy();
+    if (scroll) {
+      const target = r.part ? document.getElementById(`a-${iss.key}-${r.part}`) : null;
+      if (target) requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
+      else window.scrollTo(0, 0);
+    }
+    document.title = `${issueLabel(iss)} · Ma liseuse`;
+    return;
+  }
+  currentIssue = null;
+  document.title = "Ma liseuse";
+  if (r.view === "themes") {
+    if (r.theme) { const t = THEMES.find(x => x[1] === r.theme); S.theme = t ? t[0] : (S.arts.find(a => themeSlug(a.theme) === r.theme) || {}).theme || ""; }
+    app.innerHTML = viewThemes();
+  } else if (r.view === "mots") app.innerHTML = viewWords();
+  else if (r.view === "suivi") app.innerHTML = viewSuivi();
+  else if (r.view === "favoris") app.innerHTML = viewFavoris();
+  else if (r.view === "cinema") { app.innerHTML = viewCinema(); drawCine(); }
+  else app.innerHTML = viewLibrary();
+  if (scroll) window.scrollTo(0, 0);
+}
+function setupSpy() {
+  const cur = document.getElementById("curart");
+  spy = new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) {
+      const id = e.target.dataset.art;
+      document.querySelectorAll("[data-toc]").forEach(a => a.classList.toggle("on", a.dataset.toc === id));
+      const h = e.target.querySelector("h2"); if (cur && h) cur.textContent = h.textContent;
+    }
+  }, { rootMargin: "-25% 0px -70% 0px" });
+  document.querySelectorAll("[data-art]").forEach(el => spy.observe(el));
+}
+function refreshStatusUI() {
+  document.querySelectorAll("[data-status]").forEach(box => {
+    const st = S.status[box.dataset.status];
+    box.querySelectorAll(".st").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.st === st)));
+  });
+  document.querySelectorAll("[data-fav]").forEach(b => { const a = S.arts.find(x => x.id === b.dataset.fav); if (a) b.setAttribute("aria-pressed", String(isFav(a))); });
+  document.querySelectorAll("[data-dot]").forEach(d => { d.className = "dot " + (S.status[d.dataset.dot] || ""); });
+  S.issues.forEach(iss => document.querySelectorAll(`[data-prog="${iss.key}"]`).forEach(p => { p.outerHTML = progressHTML(iss); }));
+}
+
+/* ---------- Carte de définition ---------- */
+const card = document.getElementById("defcard"), bg = document.getElementById("sheetbg"), tocsheet = document.getElementById("tocsheet");
+let cardFor = null;
+const isPhone = () => matchMedia("(max-width: 700px)").matches;
+function openCard(el) {
+  const g = S.gloss.get(el.dataset.k); if (!g) return;
+  if (cardFor) cardFor.classList.remove("on");
+  cardFor = el; el.classList.add("on");
+  document.getElementById("dcterm").textContent = g.term;
+  document.getElementById("dcdef").textContent = g.def;
+  document.getElementById("dctag").textContent = g.general ? "Définition générale" : "Lexique des fiches";
+  const src = document.getElementById("dcsrc"); src.innerHTML = "";
+  g.sources.forEach(s => { const a = document.createElement("a"); a.href = `#n${s.issue}-${s.idx}`; a.textContent = `${s.label} · ${s.rubrique}`; src.append(a); });
+  const all = document.createElement("a"); all.href = "#mots"; all.textContent = "Tout le glossaire →"; src.append(all);
+  card.hidden = false;
+  if (isPhone()) { bg.hidden = false; card.style.left = ""; card.style.top = ""; }
+  else {
+    const r = el.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
+    let left = Math.min(Math.max(16, r.left + r.width / 2 - w / 2), window.innerWidth - w - 16);
+    let top = r.bottom + 10; if (top + h > window.innerHeight - 16) top = Math.max(16, r.top - h - 10);
+    card.style.left = left + "px"; card.style.top = top + "px";
+  }
+  document.getElementById("dcx").focus({ preventScroll: true });
+}
+function closeCard() { if (card.hidden) return; card.hidden = true; if (tocsheet.hidden) bg.hidden = true; if (cardFor) { cardFor.classList.remove("on"); cardFor = null; } }
+function openToc() {
+  const iss = S.issues.find(i => i.num === currentIssue); if (!iss) return;
+  tocsheet.innerHTML = `<p class="toc-title">Sommaire · ${esc(issueLabel(iss))}</p>${tocHTML(iss)}`;
+  const on = document.querySelector(".toc-side a.on"); if (on) { const x = tocsheet.querySelector(`[data-toc="${on.dataset.toc}"]`); if (x) x.classList.add("on"); }
+  tocsheet.hidden = false; bg.hidden = false;
+}
+function closeToc() { if (tocsheet.hidden) return; tocsheet.hidden = true; if (card.hidden) bg.hidden = true; }
+
+document.addEventListener("click", e => {
+  if (cineClick(e)) return;
+  const t = e.target.closest(".term"); if (t) { e.preventDefault(); openCard(t); return; }
+  if (e.target.closest("#dcx")) { closeCard(); return; }
+  if (e.target === bg) { closeCard(); closeToc(); return; }
+  if (e.target.closest("#opentoc")) { openToc(); return; }
+  if (e.target.closest("#tocsheet a")) { closeToc(); }
+  const fv = e.target.closest("[data-fav]"); if (fv) { const a = S.arts.find(x => x.id === fv.dataset.fav); if (a) toggleFav(a); return; }
+  if (e.target.closest("[data-favsync]")) { pullFav().catch(() => setFavState("err", "Google Sheets n'a pas répondu. Tes favoris restent sur cet appareil.")); return; }
+  const st = e.target.closest(".st"); if (st) { setStatus(st.closest("[data-status]").dataset.status, st.dataset.st); return; }
+  const sb = e.target.closest("[data-src]"); if (sb) { S.src = sb.dataset.src; render(false); return; }
+  const tc = e.target.closest(".tchip"); if (tc) { S.theme = S.theme === tc.dataset.theme ? "" : tc.dataset.theme;
+    document.querySelectorAll(".tchip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.theme === S.theme)));
+    document.getElementById("results").innerHTML = resultsHTML(); return; }
+  const lt = e.target.closest("[data-letter]"); if (lt) { e.preventDefault(); const h = document.getElementById("lettre-" + lt.dataset.letter); if (h) h.scrollIntoView({ block: "start" }); return; }
+  if (!card.hidden && !e.target.closest("#defcard")) closeCard();
+});
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-ftog]")) { e.preventDefault(); e.target.click(); return; }
+  if (e.key === "Escape") { closeCard(); closeToc(); }
+  if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("term")) { e.preventDefault(); openCard(e.target); }
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "cq") { CN.q = norm(e.target.value.trim()); drawCine(); return; }
+  if (e.target.matches && e.target.matches("[data-favis]")) { const id = e.target.closest("[data-fid]").dataset.fid, f = CN.rows.find(x => x.id === id); if (f) { f.avis = e.target.value; clearTimeout(avisTimers[id]); avisTimers[id] = setTimeout(() => saveFilm(f), 1200); } return; }
+  if (e.target.id === "q") { S.q = e.target.value; document.getElementById("results").innerHTML = resultsHTML(); }
+  if (e.target.id === "wq") { const all = [...S.gloss.values()].sort((a, b) => a.term.localeCompare(b.term, "fr", { sensitivity: "base" })); document.getElementById("wlist").innerHTML = wordsList(all, e.target.value); }
+});
+window.addEventListener("scroll", () => { if (!card.hidden && !isPhone()) closeCard(); }, { passive: true });
+window.addEventListener("hashchange", () => render(true));
+
+/* ---------- Chargement ---------- */
+/* ---------- Fiches : dossier Drive « Base de connaissance › Fiches » ---------- */
+const FICHES_FOLDER = "1p3MGRyeIFSMdkgnhL54yO_8zWSzttbD8", GD = "Google Drive", LC = "liseuse-fiches-cache-v1";
+const FX = { state: "", msg: "" };
+let EXTRA = [];
+const byKey = new Map();
+function rebuild() {
+  S.issues = [...byKey.values()].sort((a, b) => (b.dateISO || "").localeCompare(a.dateISO || "") || b.num - a.num);
+  S.arts = S.issues.flatMap(i => i.articles);
+  S.gloss = new Map();
+  for (const a of S.arts) for (const x of a.lexique) addTerm(x.term, x.def, { id: a.id, issue: a.issue, idx: a.idx, rubrique: a.rubrique, label: srcLabel(a.src, a.num, a.dateISO) }, false);
+  for (const g of EXTRA) addTerm(g.term, g.def, null, true, g.aliases);
+  buildTermRx();
+}
+/* Google Drive renvoie le Markdown échappé (\\# , \\*\\* , \\[ …) : on retire ces barres obliques */
+const unescapeMd = t => String(t).replace(/\r/g, "").replace(/\\([\\`*_{}\[\]()#+\-.!>~|<])/g, "$1").replace(/[ \t]+$/gm, "");
+function ingest(md, file) { const iss = md && parseIssue(unescapeMd(md), { file }); if (iss && iss.num && iss.articles.length) { if (!HIDDEN_SRC.has(iss.source)) byKey.set(iss.key, iss); return iss; } return null; }
+function setFxState(state, msg) { FX.state = state; FX.msg = msg; const el = document.getElementById("fxnote"); if (el) el.outerHTML = fxNoteHTML(); }
+function fxNoteHTML() {
+  if (!FX.msg) return `<div id="fxnote"></div>`;
+  const cls = FX.state === "ok" ? "ok" : FX.state === "wait" ? "wait" : FX.state === "err" ? "err" : "";
+  return `<div class="favnote" id="fxnote"><span class="dotsync ${cls}"></span><span>${esc(FX.msg)}</span></div>`;
+}
+async function syncFiches() {
+  let mcp;
+  try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch (e) { mcp = null; }
+  if (!mcp) { setFxState("local", "Connecte-toi à Google (bouton en haut) pour charger tes fiches depuis Drive. Les fiches déjà lues restent disponibles hors ligne."); return; }
+  let cache = {}; try { cache = JSON.parse(localStorage.getItem(LC) || "{}") || {}; } catch (e) { cache = {}; }
+  try {
+    setFxState("wait", "Recherche de nouvelles fiches dans Drive…");
+    let files = [], token = "", pages = 0;
+    do {
+      const input = { query: `parentId = '${FICHES_FOLDER}' and trashed = false`, excludeContentSnippets: true, pageSize: 100 };
+      if (token) input.pageToken = token;
+      const r = await mcp.callTool(GD, "search_files", input);
+      files = files.concat(findKey(r, "files") || []);
+      token = findKey(r, "nextPageToken") || "";
+    } while (token && ++pages < 60);
+    files = [...new Map(files.filter(f => f && f.id && /\.md$/i.test(f.title || "")).map(f => [f.id, f])).values()];
+    const todo = files.filter(f => !cache[f.id] || cache[f.id].m !== f.modifiedTime);
+    let done = 0, changed = false, bad = 0, lastDraw = 0;
+    for (const f of files) if (cache[f.id] && cache[f.id].m === f.modifiedTime) ingest(cache[f.id].t, f.title);
+    const worker = async () => {
+      while (todo.length) {
+        const f = todo.shift();
+        try {
+          const r = await mcp.callTool(GD, "read_file_content", { fileId: f.id });
+          const t = findKey(r, "fileContent");
+          if (typeof t === "string" && t && ingest(t, f.title)) { cache[f.id] = { m: f.modifiedTime, t }; changed = true; } else bad++;
+        } catch (e) {}
+        done++; setFxState("wait", `Chargement des fiches Drive : ${done} sur ${done + todo.length}…`);
+        if (changed && done - lastDraw >= 15 && parseHash().view !== "issue") { lastDraw = done; rebuild(); render(false); }
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    for (const id of Object.keys(cache)) if (!files.some(f => f.id === id)) delete cache[id];
+    try { localStorage.setItem(LC, JSON.stringify(cache)); } catch (e) {}
+    if (changed) { rebuild(); render(false); }
+    setFxState(bad ? "err" : "ok", `${files.length - bad} fiche${files.length - bad > 1 ? "s" : ""} lue${files.length - bad > 1 ? "s" : ""} dans Drive › Base de connaissance › Fiches${bad ? ` ; ${bad} illisible${bad > 1 ? "s" : ""} (format à vérifier)` : ""}.`);
+  } catch (e) {
+    setFxState("err", "Le dossier Drive n'a pas répondu : fiches déjà connues affichées.");
+  }
+}
+
+async function boot() {
+  try {
+    const [list, extra] = await Promise.all([fetch("issues.json").then(r => r.json()), fetch("glossaire.json").then(r => r.ok ? r.json() : []).catch(() => [])]);
+    EXTRA = extra || [];
+    const mds = await Promise.all(list.map(e => fetch(e.file).then(r => r.ok ? r.text() : "").then(t => ({ t, e }))));
+    for (const { t, e } of mds) if (t) ingest(t, e.file);
+    try { const cache = JSON.parse(localStorage.getItem(LC) || "{}") || {}; for (const v of Object.values(cache)) ingest(v.t, ""); } catch (e) {}
+    rebuild();
+    render(true);
+  } catch (err) {
+    app.innerHTML = `<div class="empty">Impossible de charger les fiches. Recharge la page ; si ça persiste, demande-moi de republier la liseuse.</div>`;
+  }
+  connectStore();
+  connectFav();
+  syncFiches();
+  loadFilms();
+}
+boot();
+})();
+</script>
+
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+</body></html>
