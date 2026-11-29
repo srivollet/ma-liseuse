@@ -1,0 +1,125 @@
+/* Connexion Google + pont vers Google Sheets / Google Drive.
+   Remplace les connecteurs de Claude : la liseuse appelle toujours callTool("Google Sheets", "get_values", …),
+   ce fichier traduit ces appels vers les API Google officielles avec le compte de l'utilisateur. */
+(() => {
+  "use strict";
+  const CFG = window.LISEUSE_CONFIG || {};
+  const SCOPES = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly";
+  const KT = "liseuse-google-token", KC = "liseuse-google-connected", KS = "liseuse-oauth-state", KR = "liseuse-oauth-route", KSIL = "liseuse-oauth-silent";
+  const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
+  const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (e) {} } };
+  const configured = () => CFG.GOOGLE_CLIENT_ID && !/COLLE-ICI/.test(CFG.GOOGLE_CLIENT_ID);
+  const redirectUri = () => location.origin + location.pathname;
+  let lastError = "";
+
+  function readToken() { try { const t = JSON.parse(ls.get(KT) || "null"); return t && t.token && t.exp > Date.now() + 60000 ? t : null; } catch (e) { return null; } }
+  const token = () => (readToken() || {}).token || null;
+
+  /* Retour de Google : le jeton arrive dans le # de l'adresse. On le range puis on restaure la page d'avant. */
+  (function handleRedirect() {
+    const h = location.hash.slice(1);
+    if (!/(^|&)(access_token|error)=/.test(h)) return;
+    const p = new URLSearchParams(h);
+    const okState = p.get("state") && p.get("state") === ss.get(KS);
+    if (okState && p.get("access_token")) {
+      ls.set(KT, JSON.stringify({ token: p.get("access_token"), exp: Date.now() + (+p.get("expires_in") || 3600) * 1000 }));
+      ls.set(KC, "1"); ss.del(KSIL);
+    } else if (p.get("error")) {
+      lastError = p.get("error") === "interaction_required" || p.get("error") === "login_required" ? "" : "La connexion Google a échoué (" + p.get("error") + ").";
+    }
+    ss.del(KS);
+    const route = ss.get(KR) || ""; ss.del(KR);
+    history.replaceState(null, "", location.pathname + location.search + route);
+  })();
+
+  function signIn(silent) {
+    if (!configured()) { alertBox("Il manque l'ID client Google dans config.js (voir LISEZMOI.md)."); return; }
+    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    ss.set(KS, state); ss.set(KR, location.hash);
+    const q = new URLSearchParams({ client_id: CFG.GOOGLE_CLIENT_ID, redirect_uri: redirectUri(), response_type: "token", scope: SCOPES, include_granted_scopes: "true", state });
+    if (silent) q.set("prompt", "none");
+    location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + q);
+  }
+  function signOut() {
+    const t = token(); ls.del(KT); ls.del(KC);
+    if (t) fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(t), { method: "POST" }).catch(() => {});
+    location.reload();
+  }
+  /* Jeton expiré (1 h) alors qu'on était connecté : on le renouvelle sans rien demander, une fois par session. */
+  function silentRenew() {
+    if (readToken() || ls.get(KC) !== "1" || !configured() || ss.get(KSIL) || !navigator.onLine) return false;
+    ss.set(KSIL, "1"); signIn(true); return true;
+  }
+  silentRenew();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !readToken() && ls.get(KC) === "1") { ss.del(KSIL); silentRenew(); } });
+
+  /* ---------- Appels aux API Google ---------- */
+  async function api(url, opts = {}) {
+    const t = token(); if (!t) throw new Error("non connecté");
+    const r = await fetch(url, { ...opts, headers: { Authorization: "Bearer " + t, ...(opts.body ? { "Content-Type": "application/json" } : {}), ...(opts.headers || {}) } });
+    if (r.status === 401) { ls.del(KT); paintButton(); throw new Error("session expirée"); }
+    if (!r.ok) throw new Error("Google " + r.status);
+    return opts.raw ? r.text() : r.json();
+  }
+  const SH = "https://sheets.googleapis.com/v4/spreadsheets/", DR = "https://www.googleapis.com/drive/v3/files";
+  const mimes = new Map();
+  const tools = {
+    "Google Sheets": {
+      get_values: i => api(`${SH}${i.spreadsheetId}/values/${encodeURIComponent(i.range)}`),
+      append_values: i => api(`${SH}${i.spreadsheetId}/values/${encodeURIComponent(i.range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, { method: "POST", body: JSON.stringify({ values: i.values }) }),
+      update_values: i => api(`${SH}${i.spreadsheetId}/values/${encodeURIComponent(i.range)}?valueInputOption=USER_ENTERED`, { method: "PUT", body: JSON.stringify({ values: i.values }) }),
+      update_spreadsheet: i => api(`${SH}${i.spreadsheetId}:batchUpdate`, { method: "POST", body: JSON.stringify({ requests: i.requests }) })
+    },
+    "Google Drive": {
+      async search_files(i) {
+        const m = /parentId\s*=\s*'([^']+)'/.exec(i.query || "");
+        if (!m) throw new Error("requête Drive non prise en charge");
+        const q = new URLSearchParams({ q: `'${m[1]}' in parents and trashed = false`, fields: "nextPageToken,files(id,name,mimeType,modifiedTime)", pageSize: String(Math.min(i.pageSize || 100, 1000)), supportsAllDrives: "true", includeItemsFromAllDrives: "true" });
+        if (i.pageToken) q.set("pageToken", i.pageToken);
+        const r = await api(`${DR}?${q}`);
+        const files = (r.files || []).map(f => { mimes.set(f.id, f.mimeType); return { id: f.id, title: f.name, mimeType: f.mimeType, modifiedTime: f.modifiedTime }; });
+        return { files, nextPageToken: r.nextPageToken || "" };
+      },
+      async read_file_content(i) {
+        const isDoc = mimes.get(i.fileId) === "application/vnd.google-apps.document";
+        const text = isDoc
+          ? await api(`${DR}/${i.fileId}/export?mimeType=text/markdown`, { raw: true }).catch(() => api(`${DR}/${i.fileId}/export?mimeType=text/plain`, { raw: true }))
+          : await api(`${DR}/${i.fileId}?alt=media&supportsAllDrives=true`, { raw: true });
+        return { fileContent: text };
+      }
+    }
+  };
+  const mcp = { callTool: (server, tool, input) => { const f = tools[server] && tools[server][tool]; return f ? f(input || {}) : Promise.reject(new Error("outil inconnu : " + server + " / " + tool)); } };
+
+  /* La liseuse demande ses connecteurs via window.claude.use(…) : on lui donne le pont Google quand on est connecté. */
+  window.claude = window.claude || {};
+  window.claude.use = async name => (name === "mcp" && token() ? mcp : null);
+  window.liseuseGoogle = { signIn, signOut, connected: () => !!token() };
+
+  /* ---------- Bouton de connexion dans l'en-tête ---------- */
+  let armed = 0;
+  function paintButton() {
+    const b = document.getElementById("gauth"); if (!b) return;
+    const on = !!token();
+    b.dataset.on = on ? "1" : "";
+    b.textContent = on ? (armed ? "Se déconnecter ?" : "Google ✓") : (ls.get(KC) === "1" ? "Se reconnecter" : "Connexion Google");
+    b.title = on ? "Connecté à Google Sheets et Drive. Touche deux fois pour te déconnecter." : "Se connecter avec ton compte Google pour lire tes fiches, tes favoris et tes films.";
+  }
+  function alertBox(msg) {
+    let n = document.getElementById("gmsg");
+    if (!n) { n = document.createElement("div"); n.id = "gmsg"; n.setAttribute("role", "status"); document.body.append(n); }
+    n.textContent = msg; n.hidden = false; clearTimeout(n._t); n._t = setTimeout(() => { n.hidden = true; }, 6000);
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    const wrap = document.querySelector(".top .wrap"); if (!wrap) return;
+    const b = document.createElement("button"); b.id = "gauth"; b.type = "button"; wrap.append(b);
+    b.addEventListener("click", () => {
+      if (!token()) return signIn(false);
+      if (armed) return signOut();
+      armed = 1; paintButton(); setTimeout(() => { armed = 0; paintButton(); }, 3000);
+    });
+    paintButton();
+    if (lastError) alertBox(lastError);
+    else if (!configured()) alertBox("Configuration à finir : colle ton ID client Google dans config.js.");
+  });
+})();
