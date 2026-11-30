@@ -46,7 +46,7 @@ Lance ensuite l'appli depuis son icône et reconnecte-toi une fois à Google à 
 ## Bon à savoir
 
 - **Connexion** : Google donne un accès valable une heure. L'appli le renouvelle toute seule à l'ouverture, ce qui provoque un court rechargement. Si ça ne marche pas, le bouton passe à « Se reconnecter ».
-- **Droits demandés** : lecture et écriture de tes Google Sheets (pour les favoris et les notes de films), lecture seule de ton Drive (pour les fiches). L'appli ne supprime rien dans Drive.
+- **Droits demandés** : lecture et écriture de tes Google Sheets (pour les favoris et les notes de films), accès à ton Drive (pour lire les fiches, et mettre une fiche à la corbeille quand tu touches « Supprimer »). L'appli ne supprime rien d'autre ; une fiche supprimée reste 30 jours dans la corbeille de Drive.
 - **Déconnexion** : touche deux fois « Google ✓ ».
 - **Lu / À lire** : ces statuts restent sur l'appareil, ils ne sont pas synchronisés avec la version Claude. Les favoris et les films, eux, sont partagés, car ils passent par la Google Sheet.
 - **Mise à jour de l'appli** : remplace les fichiers sur GitHub. L'iPhone prend la nouvelle version à l'ouverture suivante.

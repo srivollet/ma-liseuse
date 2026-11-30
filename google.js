@@ -4,7 +4,8 @@
 (() => {
   "use strict";
   const CFG = window.LISEUSE_CONFIG || {};
-  const SCOPES = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly";
+  /* drive (et non drive.readonly) : nécessaire pour mettre une fiche à la corbeille depuis l'appli */
+  const SCOPES = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive";
   const KT = "liseuse-google-token", KC = "liseuse-google-connected", KS = "liseuse-oauth-state", KR = "liseuse-oauth-route", KSIL = "liseuse-oauth-silent";
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
   const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (e) {} } };
@@ -12,7 +13,9 @@
   const redirectUri = () => location.origin + location.pathname;
   let lastError = "";
 
-  function readToken() { try { const t = JSON.parse(ls.get(KT) || "null"); return t && t.token && t.exp > Date.now() + 60000 ? t : null; } catch (e) { return null; } }
+  /* Un jeton obtenu avec d'anciens droits (sans « drive ») ne compte pas : il faut se reconnecter une fois */
+  const hasScopes = sc => !!sc && SCOPES.split(" ").every(x => sc.split(" ").includes(x));
+  function readToken() { try { const t = JSON.parse(ls.get(KT) || "null"); return t && t.token && t.exp > Date.now() + 60000 && hasScopes(t.scope) ? t : null; } catch (e) { return null; } }
   const token = () => (readToken() || {}).token || null;
 
   /* Retour de Google : le jeton arrive dans le # de l'adresse. On le range puis on restaure la page d'avant. */
@@ -22,10 +25,10 @@
     const p = new URLSearchParams(h);
     const okState = p.get("state") && p.get("state") === ss.get(KS);
     if (okState && p.get("access_token")) {
-      ls.set(KT, JSON.stringify({ token: p.get("access_token"), exp: Date.now() + (+p.get("expires_in") || 3600) * 1000 }));
+      ls.set(KT, JSON.stringify({ token: p.get("access_token"), exp: Date.now() + (+p.get("expires_in") || 3600) * 1000, scope: p.get("scope") || SCOPES }));
       ls.set(KC, "1"); ss.del(KSIL);
     } else if (p.get("error")) {
-      lastError = p.get("error") === "interaction_required" || p.get("error") === "login_required" ? "" : "La connexion Google a échoué (" + p.get("error") + ").";
+      lastError = ["interaction_required", "login_required", "consent_required"].includes(p.get("error")) ? "" : "La connexion Google a échoué (" + p.get("error") + ").";
     }
     ss.del(KS);
     const route = ss.get(KR) || ""; ss.del(KR);
@@ -86,7 +89,8 @@
           ? await api(`${DR}/${i.fileId}/export?mimeType=text/markdown`, { raw: true }).catch(() => api(`${DR}/${i.fileId}/export?mimeType=text/plain`, { raw: true }))
           : await api(`${DR}/${i.fileId}?alt=media&supportsAllDrives=true`, { raw: true });
         return { fileContent: text };
-      }
+      },
+      trash_file: i => api(`${DR}/${i.fileId}?supportsAllDrives=true&fields=id,trashed`, { method: "PATCH", body: JSON.stringify({ trashed: true }) })
     }
   };
   const mcp = { callTool: (server, tool, input) => { const f = tools[server] && tools[server][tool]; return f ? f(input || {}) : Promise.reject(new Error("outil inconnu : " + server + " / " + tool)); } };

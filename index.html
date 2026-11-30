@@ -340,6 +340,7 @@ mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding
 .hidlist > div + div { border-top: 1px solid var(--line); }
 .hidlist a { flex: 1; min-width: 0; text-decoration: none; color: var(--ink-2); }
 .hidlist small { display: block; font-size: 12.5px; color: var(--ink-3); }
+.delfiche { display: block; margin: 22px auto 0; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); background: transparent; border-radius: 999px; font-weight: 600; font-size: 14px; color: #b3261e; cursor: pointer; }
 .hidlist button { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; color: var(--accent); cursor: pointer; }
 .row-i:hover { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
 .tile { flex: none; width: 44px; height: 44px; border-radius: 10px; background: var(--cover-ink); color: var(--cover-fg); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
@@ -855,6 +856,7 @@ const IC = {
   chev: '<svg class="chev" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg>',
   star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
   search: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
   x: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
   list: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4.5h12M3 9h12M3 13.5h8"/></svg>'
 };
@@ -961,7 +963,8 @@ function viewIssue(iss) {
   ${topToggle()}
   <h2 class="shelf-h">Sommaire</h2>
   <div class="toc-box">${tocHTML(iss)}</div>
-  ${(n => n ? `<p class="note">${n} article${n > 1 ? "s" : ""} masqué${n > 1 ? "s" : ""} (« Pas intéressé »). Tu peux les rétablir dans <a href="#suivi">Suivi</a>.</p>` : "")(iss.articles.filter(isHidden).length)}</div>`;
+  ${(n => n ? `<p class="note">${n} article${n > 1 ? "s" : ""} masqué${n > 1 ? "s" : ""} (« Pas intéressé »). Tu peux les rétablir dans <a href="#suivi">Suivi</a>.</p>` : "")(iss.articles.filter(isHidden).length)}
+  ${iss.fid ? `<button class="delfiche" data-del="${esc(iss.key)}">Supprimer ce numéro (corbeille Drive)</button>` : ""}</div>`;
 }
 
 /* ---------- Lecture : un article à la fois ---------- */
@@ -979,6 +982,7 @@ function readerChrome(iss, part, inner, a) {
   const one = single(iss);
   return `<div class="rbar" id="rbar"><a class="rback" href="${issHome(iss)}" aria-label="${one ? "Retour aux numéros" : "Retour au sommaire du numéro"}">${IC_PREV}<span>${esc(issueLabel(iss))}</span></a><span class="sp"></span>
     ${a ? `<button class="rbtn" data-hide="${esc(a.id)}" data-go="${esc(nv.next)}" aria-label="Pas intéressé : masquer cet article" title="Pas intéressé">${IC.x}</button>` : ""}
+    ${one && iss.fid ? `<button class="rbtn" data-del="${esc(iss.key)}" aria-label="Supprimer cette fiche (corbeille Drive)" title="Supprimer">${IC.trash}</button>` : ""}
     <button class="rbtn aa" id="openaa" aria-label="Réglages de lecture" aria-haspopup="dialog">Aa</button>
     ${one ? "" : `<button class="rbtn" id="opentoc" aria-label="Sommaire du numéro" aria-haspopup="dialog">${IC.list}</button>`}</div>
   <div class="rprog" aria-hidden="true"><i id="rprog"></i></div>
@@ -1460,6 +1464,7 @@ document.addEventListener("click", e => {
   const mo = e.target.closest("[data-more]"); if (mo) { S.more[mo.dataset.more] = true; render(false); return; }
   if (e.target.closest("#tocsheet a")) { closeToc(); }
   const hd = e.target.closest("[data-hide]"); if (hd) { e.preventDefault(); hideArt(hd.dataset.hide, hd.dataset.go); return; }
+  const dl = e.target.closest("[data-del]"); if (dl) { e.preventDefault(); delFiche(dl.dataset.del); return; }
   const uh = e.target.closest("[data-unhide]"); if (uh) { delete S.status[uh.dataset.unhide]; saveStatus(); render(false); return; }
   const ud = e.target.closest("[data-undo]"); if (ud) { undoHide(); return; }
   const fv = e.target.closest("[data-fav]"); if (fv) { const a = S.arts.find(x => x.id === fv.dataset.fav); if (a) toggleFav(a); return; }
@@ -1513,12 +1518,29 @@ function rebuild() {
 }
 /* Google Drive renvoie le Markdown échappé (\\# , \\*\\* , \\[ …) : on retire ces barres obliques */
 const unescapeMd = t => String(t).replace(/\r/g, "").replace(/\\([\\`*_{}\[\]()#+\-.!>~|<])/g, "$1").replace(/[ \t]+$/gm, "");
-function ingest(md, file) { const iss = md && parseIssue(unescapeMd(md), { file }); if (iss && iss.num && iss.articles.length) { if (!HIDDEN_SRC.has(iss.source)) byKey.set(iss.key, iss); return iss; } return null; }
+function ingest(md, file, fid) { const iss = md && parseIssue(unescapeMd(md), { file }); if (iss && iss.num && iss.articles.length) { iss.fid = fid || "";  if (!HIDDEN_SRC.has(iss.source)) byKey.set(iss.key, iss); return iss; } return null; }
 function setFxState(state, msg) { FX.state = state; FX.msg = msg; const el = document.getElementById("fxnote"); if (el) el.outerHTML = fxNoteHTML(); }
 function fxNoteHTML() {
   if (!FX.msg) return `<div id="fxnote"></div>`;
   const cls = FX.state === "ok" ? "ok" : FX.state === "wait" ? "wait" : FX.state === "err" ? "err" : "";
   return `<div class="favnote" id="fxnote"><span class="dotsync ${cls}"></span><span>${esc(FX.msg)}</span></div>`;
+}
+/* Supprimer = mettre la fiche .md à la corbeille de Drive ; le skill base-de-connaissance pourra la recréer */
+async function delFiche(key) {
+  const iss = byKey.get(key); if (!iss || !iss.fid) return;
+  if (!confirm(`Supprimer « ${issueLabel(iss)} » ?\n\nLa fiche part dans la corbeille de Drive (récupérable 30 jours). Tu pourras la réimporter plus tard.`)) return;
+  let mcp;
+  try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch (e) { mcp = null; }
+  if (!mcp) { alert("Connecte-toi à Google (bouton en haut) pour supprimer une fiche."); return; }
+  try { await mcp.callTool(GD, "trash_file", { fileId: iss.fid }); }
+  catch (e) { alert(/403/.test(String(e && e.message)) ? "Google refuse la suppression : reconnecte-toi à Google pour accorder le droit d'écriture sur Drive." : "La suppression n'a pas marché (" + (e && e.message || "erreur") + "). Réessaie plus tard."); return; }
+  byKey.delete(key);
+  try { const c = JSON.parse(localStorage.getItem(LC) || "{}") || {}; delete c[iss.fid]; localStorage.setItem(LC, JSON.stringify(c)); } catch (e) {}
+  /* Si la fiche est réimportée, ses articles réapparaissent même s'ils étaient masqués */
+  iss.articles.forEach(a => { if (S.status[a.id] === "masque") delete S.status[a.id]; }); saveStatus();
+  if (lastRead && lastRead.key === key) { lastRead = null; try { localStorage.removeItem(LR); } catch (e) {} }
+  rebuild();
+  if (location.hash === "#bibliotheque") render(false); else location.hash = "#bibliotheque";
 }
 async function syncFiches() {
   let mcp;
@@ -1538,14 +1560,14 @@ async function syncFiches() {
     files = [...new Map(files.filter(f => f && f.id && /\.md$/i.test(f.title || "")).map(f => [f.id, f])).values()];
     const todo = files.filter(f => !cache[f.id] || cache[f.id].m !== f.modifiedTime);
     let done = 0, changed = false, bad = 0, lastDraw = 0;
-    for (const f of files) if (cache[f.id] && cache[f.id].m === f.modifiedTime) ingest(cache[f.id].t, f.title);
+    for (const f of files) if (cache[f.id] && cache[f.id].m === f.modifiedTime) ingest(cache[f.id].t, f.title, f.id);
     const worker = async () => {
       while (todo.length) {
         const f = todo.shift();
         try {
           const r = await mcp.callTool(GD, "read_file_content", { fileId: f.id });
           const t = findKey(r, "fileContent");
-          if (typeof t === "string" && t && ingest(t, f.title)) { cache[f.id] = { m: f.modifiedTime, t }; changed = true; } else bad++;
+          if (typeof t === "string" && t && ingest(t, f.title, f.id)) { cache[f.id] = { m: f.modifiedTime, t }; changed = true; } else bad++;
         } catch (e) {}
         done++; setFxState("wait", `Chargement des fiches Drive : ${done} sur ${done + todo.length}…`);
         if (changed && done - lastDraw >= 15 && parseHash().view !== "issue") { lastDraw = done; rebuild(); render(false); }
@@ -1567,7 +1589,7 @@ async function boot() {
     EXTRA = extra || [];
     const mds = await Promise.all(list.map(e => fetch(e.file).then(r => r.ok ? r.text() : "").then(t => ({ t, e }))));
     for (const { t, e } of mds) if (t) ingest(t, e.file);
-    try { const cache = JSON.parse(localStorage.getItem(LC) || "{}") || {}; for (const v of Object.values(cache)) ingest(v.t, ""); } catch (e) {}
+    try { const cache = JSON.parse(localStorage.getItem(LC) || "{}") || {}; for (const [id, v] of Object.entries(cache)) ingest(v.t, "", id); } catch (e) {}
     rebuild();
     render(true);
   } catch (err) {

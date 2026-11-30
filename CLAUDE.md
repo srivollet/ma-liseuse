@@ -16,12 +16,12 @@ La même liseuse existe aussi comme Artifact sur claude.ai. Cette version PWA r�
 
 ## Règles
 
-- **Interface du pont** : `index.html` n'appelle Google qu'à travers `mcp.callTool("Google Sheets" | "Google Drive", tool, input)`, avec les mêmes noms et formes d'entrée/sortie que les connecteurs Claude (`get_values`, `append_values`, `update_values`, `update_spreadsheet`, `search_files`, `read_file_content`). Ne pas appeler `fetch` vers Google directement depuis `index.html` : ajouter plutôt un outil dans `google.js` pour garder l'appli compatible avec la version Artifact.
+- **Interface du pont** : `index.html` n'appelle Google qu'à travers `mcp.callTool("Google Sheets" | "Google Drive", tool, input)`, avec les mêmes noms et formes d'entrée/sortie que les connecteurs Claude (`get_values`, `append_values`, `update_values`, `update_spreadsheet`, `search_files`, `read_file_content`, `trash_file`). Ne pas appeler `fetch` vers Google directement depuis `index.html` : ajouter plutôt un outil dans `google.js` pour garder l'appli compatible avec la version Artifact.
 - **Pas de build, pas de dépendances npm**. Pas de framework. Tout doit marcher en ouvrant les fichiers servis statiquement.
 - **Stockage local** : chaque accès à `localStorage`/`sessionStorage` est dans un `try/catch`. Les clés sont préfixées `liseuse-` et versionnées (`-v1`) ; changer de format = nouvelle version de clé.
 - **Service worker** : si un fichier est ajouté ou renommé, l'ajouter à `SHELL` dans `sw.js` et incrémenter `V` (`liseuse-vN`).
 - **Données perso** : aucun contenu des abonnements dans le dépôt (il est public). Les identifiants `SHEET_ID` et `FICHES_FOLDER` dans `index.html` peuvent y rester.
-- **Droits Google** : `spreadsheets` (lecture/écriture) et `drive.readonly`. Ne jamais élargir les scopes sans le demander.
+- **Droits Google** : `spreadsheets` (lecture/écriture) et `drive` (lecture + mise à la corbeille des fiches, outil `trash_file`). Ne jamais élargir les scopes sans le demander.
 - Textes de l'interface, commentaires et docs en **français**, tutoiement.
 - Cible principale : Safari iOS en mode standalone (écran d'accueil). Tester aussi à 375 px de large.
 
