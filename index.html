@@ -348,6 +348,11 @@ mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding
 .tile.bm { background: var(--bm-ink); }
 .tile small { font-size: 10px; font-weight: 600; opacity: .85; }
 .tile b { font-size: 19px; font-weight: 700; margin-top: 2px; }
+/* Ligne d'une fiche à un seul article (Face à Face) : date + invité, puis synthèse + score */
+.row-i.one .rt strong .rdate { font-size: 13px; font-weight: 700; color: var(--ink-3); margin-right: 6px; }
+.row-i.one .rt .syn { font-size: 13.5px; line-height: 1.35; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.row-i.one .rt .syn .spill { font-size: 11.5px; color: var(--ink-2); margin-right: 6px; }
+.row-i.one .rt .syn .spill.hi { color: var(--ok); }
 .row-i .rt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .row-i .rt strong { font-family: var(--f-read); font-size: 17px; font-weight: 500; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-i .rt span { font-size: 13px; color: var(--ink-3); }
@@ -898,6 +903,14 @@ function issueRow(iss) {
     : `<span class="tile${iss.source === "Brief.me" ? " bm" : ""}"><small>n°</small><b>${iss.num}</b></span>`;
   const tc = SC.loaded ? topCount(iss) : 0;
   const meta = (daily ? "" : (iss.month ? esc(iss.month) + " · " : "")) + `${topActive() ? "" : `${iss.articles.length} articles`}${tc ? `${topActive() ? "" : " · "}<b class="p4u">${tc} pour toi</b>` : ""}${luMeta(p)}`;
+  const badge = isNew(iss) ? `<span class="new">Nouveau</span>` : ringSVG(p.lu, p.n);
+  if (single(iss)) {
+    const a = iss.articles[0], guest = iss.month || a.title, cover = iss.cover || a.title;
+    const syn = norm(cover).startsWith(norm(guest)) ? cover.slice(guest.length).replace(/^\s*[:—–-]\s*/, "") : cover;
+    const d = (x => x.charAt(0).toUpperCase() + x.slice(1))(iss.dateISO ? dayFr(iss.dateISO, { weekday: "short", day: "numeric", month: "short" }) : "");
+    const row1 = `<a class="row-i one" href="${issHref(iss)}"><span class="rt"><strong>${d ? `<span class="rdate">${esc(d)}</span>` : ""}${esc(guest)}</strong><span class="syn">${scorePill(a)}${esc(syn || a.title)}</span></span>${badge}</a>`;
+    return `<div class="row-w">${row1}${hideBtn(a)}</div>`;
+  }
   const row = `<a class="row-i" href="${issHref(iss)}">${tile}<span class="rt"><strong>${esc(iss.cover || issueLabel(iss))}</strong><span>${meta}</span></span>${isNew(iss) ? `<span class="new">Nouveau</span>` : ringSVG(p.lu, p.n)}</a>`;
   return single(iss) ? `<div class="row-w">${row}${hideBtn(iss.articles[0])}</div>` : row;
 }
