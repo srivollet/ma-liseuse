@@ -323,7 +323,24 @@ mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding
 .shelf-h span { font-size: 13px; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
 .rows { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .row-i { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; text-decoration: none; }
-.row-i + .row-i { border-top: 1px solid var(--line); }
+.rows > * + * { border-top: 1px solid var(--line); }
+/* Ligne avec bouton « Pas intéressé » (fiches à un seul article) */
+.row-w { display: flex; align-items: center; }
+.row-w .row-i { flex: 1; min-width: 0; padding-right: 4px; }
+.xbtn { flex: none; width: 40px; height: 40px; margin-right: 6px; display: grid; place-items: center; border: 0; border-radius: 20px; background: transparent; color: var(--ink-3); cursor: pointer; }
+.xbtn:hover { background: var(--bg); color: var(--ink); }
+.xbtn svg { width: 16px; height: 16px; }
+.toc li { display: flex; align-items: center; }
+.toc li > a { flex: 1; min-width: 0; }
+.toc li .xbtn { margin-right: 0; }
+.undo { position: fixed; z-index: 45; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); padding: 10px 10px 10px 16px; border-radius: 12px; background: var(--ink); color: var(--surface); box-shadow: var(--shadow); font-size: 14px; }
+.undo button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 6px; }
+.hidlist { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.hidlist > div { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.hidlist > div + div { border-top: 1px solid var(--line); }
+.hidlist a { flex: 1; min-width: 0; text-decoration: none; color: var(--ink-2); }
+.hidlist small { display: block; font-size: 12.5px; color: var(--ink-3); }
+.hidlist button { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; color: var(--accent); cursor: pointer; }
 .row-i:hover { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
 .tile { flex: none; width: 44px; height: 44px; border-radius: 10px; background: var(--cover-ink); color: var(--cover-fg); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
 .tile.bm { background: var(--bm-ink); }
@@ -438,6 +455,7 @@ body.reading main { padding-top: 0; }
 </div>
 <div class="tocsheet" id="tocsheet" role="dialog" aria-label="Sommaire" hidden></div>
 <div class="tocsheet aasheet" id="aasheet" role="dialog" aria-labelledby="aatitle" hidden></div>
+<div class="undo" id="undo" role="status" hidden></div>
 
 <script src="config.js"></script>
 <script src="google.js"></script>
@@ -794,9 +812,16 @@ const scoreOf = a => a && (SC.map.get(a.key) || SC.map.get(canonId(artKey(a.src,
 const isTop = a => { const v = scoreOf(a); return !!v && v.s >= SC.seuil; };
 /* Filtre actif seulement si les scores sont là ; sinon on montre tout et on le signale */
 const topActive = () => topOn && SC.loaded;
-const passes = a => !topActive() || isTop(a);
+/* « Pas intéressé » : statut "masque" dans le suivi ; l'article disparaît des listes */
+const isHidden = a => S.status[a.id] === "masque";
+const passes = a => !isHidden(a) && (!topActive() || isTop(a));
 const artsOf = iss => iss.articles.filter(passes);
-const topCount = iss => iss.articles.filter(isTop).length;
+const topCount = iss => iss.articles.filter(a => isTop(a) && !isHidden(a)).length;
+const allHidden = iss => !iss.breves.length && iss.articles.every(isHidden);
+/* Fiche à un seul article (Face à Face) : on ouvre directement l'article, sans sommaire */
+const single = iss => iss.articles.length === 1 && !iss.breves.length;
+const issHref = iss => single(iss) ? `#n${iss.key}-1` : `#n${iss.key}`;
+const issHome = iss => single(iss) ? "#bibliotheque" : `#n${iss.key}`;
 function scorePill(a) {
   const v = scoreOf(a); if (!v) return "";
   return `<span class="spill${v.s >= SC.seuil ? " hi" : ""}"${v.w ? ` title="${esc(v.w)}"` : ""} aria-label="Pertinence ${v.s} %${v.w ? " : " + esc(v.w) : ""}">${v.s} %</span>`;
@@ -830,6 +855,7 @@ const IC = {
   chev: '<svg class="chev" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg>',
   star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
   search: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>',
+  x: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
   list: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4.5h12M3 9h12M3 13.5h8"/></svg>'
 };
 
@@ -869,7 +895,8 @@ function issueRow(iss) {
     : `<span class="tile${iss.source === "Brief.me" ? " bm" : ""}"><small>n°</small><b>${iss.num}</b></span>`;
   const tc = SC.loaded ? topCount(iss) : 0;
   const meta = (daily ? "" : (iss.month ? esc(iss.month) + " · " : "")) + `${topActive() ? "" : `${iss.articles.length} articles`}${tc ? `${topActive() ? "" : " · "}<b class="p4u">${tc} pour toi</b>` : ""}${luMeta(p)}`;
-  return `<a class="row-i" href="#n${iss.key}">${tile}<span class="rt"><strong>${esc(iss.cover || issueLabel(iss))}</strong><span>${meta}</span></span>${isNew(iss) ? `<span class="new">Nouveau</span>` : ringSVG(p.lu, p.n)}</a>`;
+  const row = `<a class="row-i" href="${issHref(iss)}">${tile}<span class="rt"><strong>${esc(iss.cover || issueLabel(iss))}</strong><span>${meta}</span></span>${isNew(iss) ? `<span class="new">Nouveau</span>` : ringSVG(p.lu, p.n)}</a>`;
+  return single(iss) ? `<div class="row-w">${row}${hideBtn(iss.articles[0])}</div>` : row;
 }
 function resumeHTML() {
   if (!lastRead) return "";
@@ -886,7 +913,7 @@ function resumeHTML() {
 const segBar = () => `<div class="seg" role="group" aria-label="Source">${["", ...SOURCES].map(x => `<button data-src="${esc(x)}" aria-pressed="${S.src === x}">${x ? esc(x) : "Tout"}</button>`).join("")}</div>`;
 const LIMIT = { daily: 3, other: 6 };
 function viewLibrary() {
-  const list = S.issues.filter(i => inSrc(i.source) && (!topActive() || topCount(i)));
+  const list = S.issues.filter(i => inSrc(i.source) && !allHidden(i) && (!topActive() || topCount(i)));
   const shelves = SOURCES.filter(inSrc).map(src => {
     const l = list.filter(i => i.source === src); if (!l.length) return "";
     if (DAILY.has(src)) {
@@ -907,9 +934,10 @@ function viewLibrary() {
 }
 
 /* ---------- Page d'un numéro : couverture + sommaire ---------- */
+const hideBtn = a => `<button class="xbtn" data-hide="${esc(a.id)}" aria-label="Pas intéressé : masquer « ${esc(a.title)} »">${IC.x}</button>`;
 function tocHTML(iss, cur) {
   const l = iss.articles.filter(a => passes(a) || String(cur) === String(a.idx));
-  return `<ul class="toc">${l.length ? "" : `<li class="empty">Aucun article à ${SC.seuil} % ou plus dans ce numéro.</li>`}${l.map(a => `<li><a href="#n${iss.key}-${a.idx}" data-toc="${a.id}"${String(cur) === String(a.idx) ? ' class="on"' : ""}><span class="dot ${S.status[a.id] || ""}" data-dot="${a.id}"></span><span><small>${esc(a.rubrique)}${scorePill(a)}</small>${esc(a.title)}</span></a></li>`).join("")}
+  return `<ul class="toc">${l.length ? "" : `<li class="empty">Aucun article à ${SC.seuil} % ou plus dans ce numéro.</li>`}${l.map(a => `<li><a href="#n${iss.key}-${a.idx}" data-toc="${a.id}"${String(cur) === String(a.idx) ? ' class="on"' : ""}><span class="dot ${S.status[a.id] || ""}" data-dot="${a.id}"></span><span><small>${esc(a.rubrique)}${scorePill(a)}</small>${esc(a.title)}</span></a>${String(cur) === String(a.idx) ? "" : hideBtn(a)}</li>`).join("")}
     ${iss.breves.length ? `<li><a href="#n${iss.key}-breves" data-toc="${iss.key}-breves"${cur === "breves" ? ' class="on"' : ""}><span></span><span><small>En bref</small>Brèves et rubriques</span></a></li>` : ""}</ul>`;
 }
 function viewIssue(iss) {
@@ -932,7 +960,8 @@ function viewIssue(iss) {
   </div>
   ${topToggle()}
   <h2 class="shelf-h">Sommaire</h2>
-  <div class="toc-box">${tocHTML(iss)}</div></div>`;
+  <div class="toc-box">${tocHTML(iss)}</div>
+  ${(n => n ? `<p class="note">${n} article${n > 1 ? "s" : ""} masqué${n > 1 ? "s" : ""} (« Pas intéressé »). Tu peux les rétablir dans <a href="#suivi">Suivi</a>.</p>` : "")(iss.articles.filter(isHidden).length)}</div>`;
 }
 
 /* ---------- Lecture : un article à la fois ---------- */
@@ -941,15 +970,17 @@ function partsOf(iss, cur) { return [...iss.articles.filter(a => passes(a) || St
 function navLinks(iss, part) {
   const ps = partsOf(iss, part), i = ps.indexOf(String(part));
   const href = p => `#n${iss.key}-${p}`;
-  return { prev: i > 0 ? href(ps[i - 1]) : `#n${iss.key}`, next: i >= 0 && i < ps.length - 1 ? href(ps[i + 1]) : `#n${iss.key}`, last: i === ps.length - 1 };
+  return { prev: i > 0 ? href(ps[i - 1]) : issHome(iss), next: i >= 0 && i < ps.length - 1 ? href(ps[i + 1]) : issHome(iss), last: i === ps.length - 1 };
 }
 const IC_PREV = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 const IC_NEXT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 function readerChrome(iss, part, inner, a) {
   const nv = navLinks(iss, part);
-  return `<div class="rbar" id="rbar"><a class="rback" href="#n${iss.key}" aria-label="Retour au sommaire du numéro">${IC_PREV}<span>${esc(issueLabel(iss))}</span></a><span class="sp"></span>
+  const one = single(iss);
+  return `<div class="rbar" id="rbar"><a class="rback" href="${issHome(iss)}" aria-label="${one ? "Retour aux numéros" : "Retour au sommaire du numéro"}">${IC_PREV}<span>${esc(issueLabel(iss))}</span></a><span class="sp"></span>
+    ${a ? `<button class="rbtn" data-hide="${esc(a.id)}" data-go="${esc(nv.next)}" aria-label="Pas intéressé : masquer cet article" title="Pas intéressé">${IC.x}</button>` : ""}
     <button class="rbtn aa" id="openaa" aria-label="Réglages de lecture" aria-haspopup="dialog">Aa</button>
-    <button class="rbtn" id="opentoc" aria-label="Sommaire du numéro" aria-haspopup="dialog">${IC.list}</button></div>
+    ${one ? "" : `<button class="rbtn" id="opentoc" aria-label="Sommaire du numéro" aria-haspopup="dialog">${IC.list}</button>`}</div>
   <div class="rprog" aria-hidden="true"><i id="rprog"></i></div>
   ${inner}
   <nav class="actbar" id="actbar" aria-label="Actions sur l'article"${a ? ` data-status="${a.id}"` : ""}>
@@ -957,7 +988,7 @@ function readerChrome(iss, part, inner, a) {
     ${a ? `<button class="st lu" data-st="lu" aria-pressed="${S.status[a.id] === "lu"}"><span class="off">Marquer lu</span><span class="on">${IC.check}Lu</span></button>
     <button class="st abtn" data-fav="${esc(a.id)}" aria-pressed="${isFav(a)}" aria-label="Favori">${IC.star}</button>
     <button class="st abtn" data-st="alire" aria-pressed="${S.status[a.id] === "alire"}" aria-label="À lire plus tard">${IC.mark}</button>` : `<span class="sp"></span>`}
-    <a class="anext" href="${nv.next}" data-swipe="next">${nv.last ? "Sommaire" : "Suivant"}${IC_NEXT}</a>
+    <a class="anext" href="${nv.next}" data-swipe="next">${nv.last ? (one ? "Retour" : "Sommaire") : "Suivant"}${IC_NEXT}</a>
   </nav>`;
 }
 function viewArticle(iss, a) {
@@ -1115,8 +1146,10 @@ function viewSuivi() {
   ${alire.length ? `<div class="cards">${alire.map(a => acard(a)).join("")}</div>` : `<div class="empty">Rien de côté pour l'instant. Touche le marque-page en bas d'un article pour le garder ici.</div>`}
   <h2 class="group-title" style="--tc:var(--ok)">Lus <span>${lus.length}</span></h2>
   ${lus.length ? `<div class="cards">${lus.map(a => acard(a)).join("")}</div>` : `<div class="empty">Aucun article marqué lu.</div>`}
+  ${(h => h.length ? `<h2 class="group-title">Masqués <span>${h.length}</span></h2>
+  <div class="hidlist">${h.map(a => `<div><a href="#n${a.issue}-${a.idx}"><small>${esc(srcLabel(a.src, a.num, a.dateISO))}</small>${esc(a.title)}</a><button data-unhide="${esc(a.id)}">Rétablir</button></div>`).join("")}</div>` : "")(S.arts.filter(isHidden))}
   <h2 class="group-title">Par numéro</h2>
-  <div class="cards">${S.issues.map(iss => `<a class="acard" href="#n${iss.key}"><div class="eyebrow"><span class="rub">${esc(issueLabel(iss))}</span><span>${esc(iss.month)}</span></div><h3>${esc(iss.cover)}</h3>${progressHTML(iss)}</a>`).join("")}</div>`;
+  <div class="cards">${S.issues.filter(iss => !allHidden(iss)).map(iss => `<a class="acard" href="#n${iss.key}"><div class="eyebrow"><span class="rub">${esc(issueLabel(iss))}</span><span>${esc(iss.month)}</span></div><h3>${esc(iss.cover)}</h3>${progressHTML(iss)}</a>`).join("")}</div>`;
 }
 
 /* ---------- Cinéma : Google Sheet « Index lecture », onglet Films ---------- */
@@ -1297,6 +1330,7 @@ function render(scroll = true) {
     const iss = S.issues.find(i => i.key === r.key);
     if (!iss) { setReading(false); app.innerHTML = `<div class="empty">Le numéro ${esc(r.key)} n'est pas encore dans la liseuse. <a href="#bibliotheque">Voir les numéros</a></div>`; return; }
     currentIssue = iss.key; currentPart = r.part;
+    if (!r.part && single(iss)) r.part = "1";
     const a = r.part && r.part !== "breves" ? iss.articles.find(x => String(x.idx) === r.part) : null;
     if (a || (r.part === "breves" && iss.breves.length)) {
       setReading(true);
@@ -1360,6 +1394,23 @@ function refreshStatusUI() {
   S.issues.forEach(iss => document.querySelectorAll(`[data-prog="${iss.key}"]`).forEach(p => { p.outerHTML = progressHTML(iss); }));
 }
 
+/* ---------- « Pas intéressé » : masquer un article, avec annulation ---------- */
+let undoState = null, undoTimer = 0;
+const undoEl = document.getElementById("undo");
+function hideArt(id, go) {
+  undoState = { id, prev: S.status[id], hash: location.hash };
+  S.status[id] = "masque"; saveStatus();
+  undoEl.innerHTML = `<span>Article masqué</span><button data-undo>Annuler</button>`; undoEl.hidden = false;
+  clearTimeout(undoTimer); undoTimer = setTimeout(() => { undoEl.hidden = true; undoState = null; }, 5000);
+  if (go && go !== location.hash) location.hash = go; else render(false);
+}
+function undoHide() {
+  const u = undoState; undoEl.hidden = true; clearTimeout(undoTimer); undoState = null; if (!u) return;
+  if (u.prev) S.status[u.id] = u.prev; else delete S.status[u.id];
+  saveStatus();
+  if (u.hash !== location.hash) location.hash = u.hash; else render(false);
+}
+
 /* ---------- Carte de définition ---------- */
 const card = document.getElementById("defcard"), bg = document.getElementById("sheetbg"), tocsheet = document.getElementById("tocsheet"), aasheet = document.getElementById("aasheet");
 let cardFor = null;
@@ -1408,6 +1459,9 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-top]")) { topOn = !topOn; try { localStorage.setItem(LTOP, topOn ? "1" : "0"); } catch (err) {} render(false); return; }
   const mo = e.target.closest("[data-more]"); if (mo) { S.more[mo.dataset.more] = true; render(false); return; }
   if (e.target.closest("#tocsheet a")) { closeToc(); }
+  const hd = e.target.closest("[data-hide]"); if (hd) { e.preventDefault(); hideArt(hd.dataset.hide, hd.dataset.go); return; }
+  const uh = e.target.closest("[data-unhide]"); if (uh) { delete S.status[uh.dataset.unhide]; saveStatus(); render(false); return; }
+  const ud = e.target.closest("[data-undo]"); if (ud) { undoHide(); return; }
   const fv = e.target.closest("[data-fav]"); if (fv) { const a = S.arts.find(x => x.id === fv.dataset.fav); if (a) toggleFav(a); return; }
   if (e.target.closest("[data-favsync]")) { pullFav().catch(() => setFavState("err", "Google Sheets n'a pas répondu. Tes favoris restent sur cet appareil.")); return; }
   const st = e.target.closest(".st"); if (st) { setStatus(st.closest("[data-status]").dataset.status, st.dataset.st); return; }
