@@ -305,9 +305,18 @@ mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding
 .tocsheet .toc a:hover, .tocsheet .toc a.on { background: var(--bg); }
 .loading { padding: 60px 0; text-align: center; color: var(--ink-3); }
 .sync { font-size: 12px; color: var(--ink-3); }
-#gauth { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--accent); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; margin-left: 8px; }
-#gauth[data-on="1"] { color: var(--ok); }
-@media (max-width: 859px) { #gauth { margin-left: auto; } }
+#gbox { position: relative; flex: none; margin-left: 8px; }
+@media (max-width: 859px) { #gbox { margin-left: auto; } }
+#gauth { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; max-width: 46vw; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 0 14px; font-weight: 700; font-size: 14px; cursor: pointer; }
+#gauth::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+#gauth[data-on="1"]::before { background: var(--ok); }
+#gauth span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gauth svg { flex: none; width: 14px; height: 14px; }
+#gmenu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(270px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; }
+#gmenu p { margin: 0; padding: 10px 12px; font-size: 14px; color: var(--ink-2); }
+#gmenu p b { color: var(--ink); }
+#gmenu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font-weight: 600; font-size: 15px; text-align: left; cursor: pointer; }
+#gmenu button:hover { background: var(--bg); }
 @media (max-width: 859px) { .brand small { display: none; } }
 #gmsg { position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 12px; font-size: 14px; box-shadow: var(--shadow); }
 
@@ -698,9 +707,71 @@ function linkTerms(root) {
 const LS = "epsiloon-suivi-v1";
 try { S.status = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { S.status = {}; }
 let remote = null, chain = Promise.resolve(), syncMsg = "Suivi enregistré dans ce navigateur.";
+/* Écriture locale : un échec (stockage plein) est affiché au lieu de passer inaperçu */
+let storeErr = false;
+function storeFail() { if (storeErr) return; storeErr = true; const el = document.getElementById("storeerr"); if (el) el.hidden = false; }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { storeFail(); return false; } }
+/* Suivi partagé par l'onglet « Suivi » de la Google Sheet : id, statut, date. Le changement le plus récent gagne.
+   t = date (ms) du dernier changement de chaque article, q = changements pas encore envoyés */
+const LSU = "liseuse-suivi-sync-v1";
+const SU = { t: {}, q: new Set(), busy: false, again: false, timer: 0 };
+try { const c = JSON.parse(localStorage.getItem(LSU) || "{}") || {}; SU.t = c.t || {}; SU.q = new Set(c.q || []); } catch (e) {}
+let stBase = { ...S.status };
+const saveSU = () => lsSet(LSU, { t: SU.t, q: [...SU.q] });
+function setSuiviMsg(m) { syncMsg = m; const el = document.querySelector(".sync"); if (el) el.textContent = m; }
 function saveStatus() {
-  try { localStorage.setItem(LS, JSON.stringify(S.status)); } catch (e) {}
+  const now = Date.now();
+  for (const id of new Set([...Object.keys(stBase), ...Object.keys(S.status)])) if (stBase[id] !== S.status[id]) { SU.t[id] = now; SU.q.add(id); }
+  stBase = { ...S.status };
+  lsSet(LS, S.status); saveSU();
   if (remote) { const snap = { items: { ...S.status }, updatedAt: new Date().toISOString() }; chain = chain.then(() => remote.set(snap)).catch(() => {}); }
+  clearTimeout(SU.timer); SU.timer = setTimeout(syncSuivi, 1500);
+}
+const SUIVI_HEAD = ["id", "statut", "modifie"];
+const unq = v => String(v == null ? "" : v).replace(/^'/, "");
+async function readSuivi(mcp) {
+  const get = () => mcp.callTool(GS, "get_values", { spreadsheetId: SHEET_ID, range: "Suivi!A:C" }).then(payloadOf);
+  try { return (await get()).values || []; }
+  catch (e) {
+    if (!/400|parse range/i.test(String(e && e.message))) throw e;
+    /* Onglet absent : on le crée une fois */
+    try { await mcp.callTool(GS, "update_spreadsheet", { spreadsheetId: SHEET_ID, requests: [{ addSheet: { properties: { title: "Suivi" } } }] }); } catch (x) { return (await get()).values || []; }
+    await mcp.callTool(GS, "update_values", { spreadsheetId: SHEET_ID, range: "Suivi!A1:C1", values: [SUIVI_HEAD] });
+    return (await get()).values || [];
+  }
+}
+async function syncSuivi() {
+  if (SU.busy) { SU.again = true; return false; }
+  SU.busy = true;
+  try {
+    const mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null;
+    if (!mcp) { setSuiviMsg(`Suivi gardé sur cet appareil${SU.q.size ? ` (${SU.q.size} à envoyer)` : ""} : il partira dans ta Google Sheet à la prochaine connexion.`); return false; }
+    const rows = await readSuivi(mcp), far = new Map();
+    rows.forEach((r, i) => {
+      const id = unq(r[0]); if (!id || id === SUIVI_HEAD[0]) return;
+      const t = Date.parse(unq(r[2])) || 0, old = far.get(id);
+      far.set(id, old && old.t > t ? { ...old, row: i + 1 } : { st: unq(r[1]), t, row: i + 1 });
+    });
+    let changed = false;
+    for (const [id, r] of far) {
+      const lt = SU.t[id] || 0;
+      if (r.t > lt) { if ((S.status[id] || "") !== r.st) { changed = true; if (r.st) S.status[id] = r.st; else delete S.status[id]; } SU.t[id] = r.t; SU.q.delete(id); }
+      else if (r.t < lt) SU.q.add(id); else SU.q.delete(id);
+    }
+    for (const id of Object.keys(S.status)) if (!far.has(id)) { SU.t[id] = SU.t[id] || 1; SU.q.add(id); }
+    stBase = { ...S.status }; lsSet(LS, S.status); saveSU();
+    if (changed) { if (document.body.classList.contains("reading")) refreshStatusUI(); else render(false); }
+    /* Envoi : nouvelles lignes d'un coup, lignes connues sur place (l'apostrophe force le texte : « 58-1 » n'est pas une date) */
+    const sent = [...SU.q].map(id => ({ id, t: SU.t[id] || 1, st: S.status[id] || "" }));
+    const line = x => ["'" + x.id, x.st, "'" + new Date(x.t).toISOString()];
+    let upd = sent.filter(x => far.has(x.id)), add = sent.filter(x => !far.has(x.id));
+    if (upd.length > 20) { add = sent; upd = []; }
+    const ok = list => { list.forEach(x => { if ((SU.t[x.id] || 1) === x.t) SU.q.delete(x.id); }); saveSU(); };
+    if (add.length) { await mcp.callTool(GS, "append_values", { spreadsheetId: SHEET_ID, range: "Suivi!A1", values: add.map(line) }); ok(add); }
+    for (const x of upd) { const n = far.get(x.id).row; await mcp.callTool(GS, "update_values", { spreadsheetId: SHEET_ID, range: `Suivi!A${n}:C${n}`, values: [line(x)] }); ok([x]); }
+    setSuiviMsg("Suivi enregistré dans ta Google Sheet (onglet Suivi)."); return true;
+  } catch (e) { setSuiviMsg(`Google Sheets n'a pas répondu : suivi gardé sur cet appareil${SU.q.size ? ` (${SU.q.size} à envoyer)` : ""}.`); return false; }
+  finally { SU.busy = false; if (SU.again) { SU.again = false; clearTimeout(SU.timer); SU.timer = setTimeout(syncSuivi, 1500); } }
 }
 async function connectStore() {
   try {
@@ -731,7 +802,7 @@ const LF = "liseuse-favoris-v1", LQ = "liseuse-favoris-queue-v1";
 const F = { map: new Map(), queue: [], state: "local", msg: "Favoris gardés sur cet appareil en attendant la connexion à Google Sheets.", mcp: null, busy: false };
 try { (JSON.parse(localStorage.getItem(LF) || "[]") || []).forEach(f => F.map.set(f.key, f)); } catch (e) {}
 try { F.queue = JSON.parse(localStorage.getItem(LQ) || "[]") || []; } catch (e) { F.queue = []; }
-const saveFavLocal = () => { try { localStorage.setItem(LF, JSON.stringify([...F.map.values()])); localStorage.setItem(LQ, JSON.stringify(F.queue)); } catch (e) {} };
+const saveFavLocal = () => { lsSet(LF, [...F.map.values()]); lsSet(LQ, F.queue); };
 const isFav = a => F.map.has(a.key);
 const nowIso = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
 function favFromArt(a) { return { key: a.key, src: a.src, num: String(a.num), date: a.dateISO || "", title: a.title, theme: a.theme || "", link: a.link || "", added: nowIso(), note: "" }; }
@@ -770,11 +841,11 @@ async function gs(tool, input) { return payloadOf(await F.mcp.callTool(GS, tool,
 function setFavState(state, msg) { F.state = state; F.msg = msg; const el = document.getElementById("favnote"); if (el) el.outerHTML = favNoteHTML(); }
 async function connectFav() {
   try {
-    if (!window.claude || !window.claude.use) return;
+    if (!window.claude || !window.claude.use) return false;
     F.mcp = await window.claude.use("mcp");
-    if (!F.mcp) { setFavState("local", "Pas connecté à Google : favoris gardés sur cet appareil, ils seront envoyés à la prochaine connexion."); return; }
-    await pullFav();
-  } catch (e) { setFavState("err", "Google Sheets n'a pas répondu. Tes favoris restent sur cet appareil."); }
+    if (!F.mcp) { setFavState("local", "Pas connecté à Google : favoris gardés sur cet appareil, ils seront envoyés à la prochaine connexion."); return false; }
+    return await pullFav();
+  } catch (e) { setFavState("err", "Google Sheets n'a pas répondu. Tes favoris restent sur cet appareil."); return false; }
 }
 async function pullFav() {
   setFavState("wait", "Lecture des favoris dans Google Sheets…");
@@ -784,7 +855,7 @@ async function pullFav() {
   for (const x of rows) m.set(x[0], { key: x[0], src: x[1] || "", num: x[2] || "", date: x[3] || "", title: x[4] || "", theme: x[5] || "", link: x[6] || "", added: x[7] || "", note: x[8] || "" });
   for (const q of F.queue) { if (q.op === "add") m.set(q.key, q.fav); else m.delete(q.key); }
   F.map = m; saveFavLocal(); render(false);
-  await flushFav(true);
+  await flushFav(true); return !F.queue.length;
 }
 async function flushFav(force) {
   if (!F.mcp || (F.busy && !force)) return;
@@ -959,7 +1030,7 @@ function viewLibrary() {
   const shelves = shown.map(g => `<h2 class="shelf-h">${esc(labelOf(g.w))}<span>${g.items.length} parution${g.items.length > 1 ? "s" : ""}</span></h2><div class="rows">${g.items.map(issueRow).join("")}</div>`).join("")
     + (weeks.length > shown.length ? `<button class="more" data-more="weeks">Voir les ${monthly ? "mois plus anciens" : "semaines plus anciennes"}</button>` : "");
   const alert = FX.state === "local" || FX.state === "err";
-  return `<div class="lib">${alert ? fxNoteHTML() : ""}${resumeHTML()}${SOURCES.length > 1 ? segBar() : ""}
+  return `<div class="lib"><div class="favnote" id="storeerr"${storeErr ? "" : " hidden"}><span class="dotsync err"></span><span>Stockage de l'appareil plein ou bloqué : certaines données n'ont pas pu être gardées. Reste connecté à Google pour ne rien perdre.</span></div>${alert ? fxNoteHTML() : ""}${resumeHTML()}${SOURCES.length > 1 ? segBar() : ""}
   ${topToggle(syncBtnHTML())}
   ${shelves || `<div class="empty">${topActive() ? `Aucun numéro avec un article à ${SC.seuil} % ou plus pour cette source.` : "Aucun numéro pour cette source."}</div>`}
   ${alert ? "" : `<div class="libfoot">${fxNoteHTML()}</div>`}</div>`;
@@ -1203,34 +1274,58 @@ function cineNoteHTML() {
   const cls = CN.state === "ok" ? "ok" : CN.state === "wait" ? "wait" : CN.state === "err" ? "err" : "";
   return `<div class="favnote" id="cinenote"><span class="dotsync ${cls}"></span><span>${esc(CN.msg || "")}</span><a href="${SHEET_URL}" target="_blank" rel="noopener">Ouvrir l'onglet Films ↗</a></div>`;
 }
-async function loadFilms() {
+/* Notes de films pas encore enregistrées dans la Sheet (hors ligne) : gardées ici, renvoyées à la connexion */
+const LFQ = "liseuse-films-queue-v1";
+let FQ = {}; try { FQ = JSON.parse(localStorage.getItem(LFQ) || "{}") || {}; } catch (e) { FQ = {}; }
+CN.rows.forEach(f => Object.assign(f, FQ[f.id] || {}));
+/* Lectures et envois l'un après l'autre : une lecture en cours ne doit pas remettre une ancienne note */
+let filmChain = Promise.resolve();
+const filmJob = fn => (filmChain = filmChain.then(fn, fn));
+const loadFilms = () => filmJob(readFilms);
+async function readFilms() {
   try {
     const m = await cineConn();
-    if (!m) { setCineState("local", CN.loaded ? "Films gardés sur cet appareil : Google Sheets indisponible ici." : "Connecte-toi à Google (bouton en haut) pour voir tes films."); return; }
+    if (!m) { setCineState("local", CN.loaded ? "Films gardés sur cet appareil : Google Sheets indisponible ici." : "Connecte-toi à Google (bouton en haut) pour voir tes films."); return false; }
     setCineState("wait", "Lecture de tes films dans Google Sheets…");
+    await flushFilms(m);
     const r = await m.callTool(GS, "get_values", { spreadsheetId: SHEET_ID, range: "Films!A2:R5000" });
     const vals = findKey(r, "values") || [];
-    CN.rows = vals.map(rowToFilm).filter(f => f.id && f.title);
+    CN.rows = vals.map(rowToFilm).filter(f => f.id && f.title).map(f => Object.assign(f, FQ[f.id] || {}));
     CN.loaded = true;
-    try { localStorage.setItem(LCINE, JSON.stringify(CN.rows)); } catch (e) {}
-    setCineState("ok", `${CN.rows.length} films, synchronisés avec Google Sheets.`);
+    lsSet(LCINE, CN.rows);
+    if (!Object.keys(FQ).length) setCineState("ok", `${CN.rows.length} films, synchronisés avec Google Sheets.`);
     if (parseHash().view === "cinema") drawCine();
-  } catch (e) { setCineState("err", "Google Sheets n'a pas répondu : dernière liste connue affichée."); }
+    return !Object.keys(FQ).length;
+  } catch (e) { setCineState("err", "Google Sheets n'a pas répondu : dernière liste connue affichée."); return false; }
 }
-/* Enregistre réponse / favori dans la ligne du film (colonnes O et P), en retrouvant la ligne par son ID */
-async function saveFilm(f) {
-  try { localStorage.setItem(LCINE, JSON.stringify(CN.rows)); } catch (e) {}
-  const m = await cineConn();
-  if (!m) { setCineState("err", "Pas de connexion à Google Sheets : modification gardée sur cet appareil seulement."); return; }
+/* Note la modification sur l'appareil tout de suite, puis l'envoie dans la ligne du film (colonnes O à Q), retrouvée par son ID */
+function markFilm(f) { FQ[f.id] = { answer: f.answer || "", fav: !!f.fav, avis: f.avis || "" }; lsSet(LFQ, FQ); lsSet(LCINE, CN.rows); }
+function saveFilm(f) {
+  markFilm(f);
+  return filmJob(async () => {
+    try {
+      const m = await cineConn();
+      if (!m) { setCineState("err", "Pas de connexion à Google Sheets : modification gardée, elle sera envoyée à la prochaine connexion."); return false; }
+      return await flushFilms(m);
+    } catch (e) { return false; }
+  });
+}
+async function flushFilms(m) {
+  const ids0 = Object.keys(FQ); if (!ids0.length) return true;
   setCineState("wait", "Enregistrement…");
   try {
     const col = await m.callTool(GS, "get_values", { spreadsheetId: SHEET_ID, range: "Films!A1:A5000" });
     const ids = (findKey(col, "values") || []).map(x => (x && x[0]) || "");
-    const idx = ids.indexOf(f.id);
-    if (idx < 1) throw new Error("introuvable");
-    await m.callTool(GS, "update_values", { spreadsheetId: SHEET_ID, range: `Films!O${idx + 1}:Q${idx + 1}`, values: [[f.answer || "", f.fav ? "oui" : "", f.avis || ""]] });
-    setCineState("ok", `« ${f.title} » enregistré dans Google Sheets.`);
-  } catch (e) { setCineState("err", `« ${f.title} » non enregistré dans Google Sheets. Réessaie.`); }
+    let lost = 0;
+    for (const id of ids0) {
+      const idx = ids.indexOf(id), q = FQ[id]; if (!q) continue;
+      if (idx < 1) { lost++; continue; }
+      await m.callTool(GS, "update_values", { spreadsheetId: SHEET_ID, range: `Films!O${idx + 1}:Q${idx + 1}`, values: [[q.answer, q.fav ? "oui" : "", q.avis]] });
+      if (FQ[id] === q) { delete FQ[id]; lsSet(LFQ, FQ); }
+    }
+    setCineState(lost ? "err" : "ok", lost ? `${lost} film${lost > 1 ? "s" : ""} introuvable${lost > 1 ? "s" : ""} dans la Sheet : modification gardée sur cet appareil.` : "Notes de films enregistrées dans Google Sheets.");
+    return !lost;
+  } catch (e) { const n = Object.keys(FQ).length; setCineState("err", `Google Sheets n'a pas répondu : ${n} modification${n > 1 ? "s" : ""} en attente sur cet appareil.`); return false; }
 }
 const fGenres = f => f.genre.split(",").map(x => x.trim()).filter(Boolean).map(x => x.charAt(0).toLocaleUpperCase("fr") + x.slice(1).toLocaleLowerCase("fr"));
 function fAge(f) { const a = norm(f.age); if (!a) return AGES[5]; if (/16/.test(a)) return AGES[4]; if (/12/.test(a)) return AGES[3]; if (/(des|dès) ?(8|10)|8 ans|10 ans/.test(a)) return AGES[2]; if (/(des|dès) ?[3-6]|[3-6] ans/.test(a)) return AGES[1]; return AGES[0]; }
@@ -1494,7 +1589,7 @@ document.addEventListener("click", e => {
   const mo = e.target.closest("[data-more]"); if (mo) { if (mo.dataset.more === "weeks") S.weeks = (S.weeks || WEEKS_FIRST) + WEEKS_MORE; else S.more[mo.dataset.more] = true; render(false); return; }
   if (e.target.closest("#tocsheet a")) { closeToc(); }
   const hd = e.target.closest("[data-hide]"); if (hd) { e.preventDefault(); hideArt(hd.dataset.hide, hd.dataset.go); return; }
-  if (e.target.closest("[data-sync]")) { syncAll(); return; }
+  const sy = e.target.closest("[data-sync]"); if (sy) { syncAll(sy.dataset.sync === "full"); return; }
   const dl = e.target.closest("[data-del]"); if (dl) { e.preventDefault(); delFiche(dl.dataset.del); return; }
   const uh = e.target.closest("[data-unhide]"); if (uh) { delete S.status[uh.dataset.unhide]; saveStatus(); render(false); return; }
   const ud = e.target.closest("[data-undo]"); if (ud) { undoHide(); return; }
@@ -1518,7 +1613,7 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("input", e => {
   if (e.target.id === "cq") { CN.q = norm(e.target.value.trim()); drawCine(); return; }
-  if (e.target.matches && e.target.matches("[data-favis]")) { const id = e.target.closest("[data-fid]").dataset.fid, f = CN.rows.find(x => x.id === id); if (f) { f.avis = e.target.value; clearTimeout(avisTimers[id]); avisTimers[id] = setTimeout(() => saveFilm(f), 1200); } return; }
+  if (e.target.matches && e.target.matches("[data-favis]")) { const id = e.target.closest("[data-fid]").dataset.fid, f = CN.rows.find(x => x.id === id); if (f) { f.avis = e.target.value; markFilm(f); clearTimeout(avisTimers[id]); avisTimers[id] = setTimeout(() => saveFilm(f), 1200); } return; }
   if (e.target.id === "q") { S.q = e.target.value; document.getElementById("results").innerHTML = resultsHTML(); }
   if (e.target.id === "wq") { const all = [...S.gloss.values()].sort((a, b) => a.term.localeCompare(b.term, "fr", { sensitivity: "base" })); document.getElementById("wlist").innerHTML = wordsList(all, e.target.value); }
 });
@@ -1537,6 +1632,40 @@ window.addEventListener("hashchange", () => render(true));
 /* ---------- Fiches : dossier Drive « Base de connaissance › Fiches » ---------- */
 const FICHES_FOLDER = "1p3MGRyeIFSMdkgnhL54yO_8zWSzttbD8", GD = "Google Drive", LC = "liseuse-fiches-cache-v1";
 const FX = { state: "", msg: "" };
+/* Fiches gardées sur l'appareil : IndexedDB (beaucoup plus grand que localStorage, qui ne sert plus que de secours).
+   FC = { idDrive: { m: date de modification, t: texte } } */
+let FC = {}, fdb = null;
+function openFdb() {
+  return new Promise(res => {
+    const no = setTimeout(() => res(null), 4000);
+    try {
+      const q = indexedDB.open("liseuse", 1);
+      q.onupgradeneeded = () => q.result.createObjectStore("fiches", { keyPath: "id" });
+      q.onsuccess = () => { clearTimeout(no); q.result.onversionchange = () => q.result.close(); res(q.result); };
+      q.onerror = () => { clearTimeout(no); res(null); };
+    } catch (e) { clearTimeout(no); res(null); }
+  });
+}
+function fdbWrite(fn) {
+  return new Promise(res => {
+    try { const tx = fdb.transaction("fiches", "readwrite"); fn(tx.objectStore("fiches")); tx.oncomplete = () => res(true); tx.onabort = tx.onerror = () => { storeFail(); res(false); }; }
+    catch (e) { storeFail(); res(false); }
+  });
+}
+async function loadFiches() {
+  let old = {}; try { old = JSON.parse(localStorage.getItem(LC) || "{}") || {}; } catch (e) { old = {}; }
+  fdb = await openFdb();
+  const all = fdb && await new Promise(res => { try { const q = fdb.transaction("fiches").objectStore("fiches").getAll(); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (e) { res(null); } });
+  if (!all) { fdb = null; FC = old; return; }
+  FC = {}; for (const r of all) FC[r.id] = { m: r.m, t: r.t };
+  /* Reprise de l'ancien stockage : effacé seulement une fois tout recopié */
+  const mig = Object.entries(old).filter(([id, v]) => v && (!FC[id] || String(v.m) > String(FC[id].m)));
+  mig.forEach(([id, v]) => { FC[id] = v; });
+  if (!mig.length || await fdbWrite(st => mig.forEach(([id, v]) => st.put({ id, m: v.m, t: v.t })))) { try { localStorage.removeItem(LC); } catch (e) {} }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+}
+async function saveFiche(id, m, t) { FC[id] = { m, t }; if (fdb) await fdbWrite(st => st.put({ id, m, t })); }
+async function dropFiches(ids) { ids.forEach(id => delete FC[id]); if (!ids.length) return; if (fdb) await fdbWrite(st => ids.forEach(id => st.delete(id))); else lsSet(LC, FC); }
 let EXTRA = [];
 const byKey = new Map();
 function rebuild() {
@@ -1567,29 +1696,39 @@ async function delFiche(key) {
   try { await mcp.callTool(GD, "trash_file", { fileId: iss.fid }); }
   catch (e) { alert(/403/.test(String(e && e.message)) ? "Google refuse la suppression : reconnecte-toi à Google pour accorder le droit d'écriture sur Drive." : "La suppression n'a pas marché (" + (e && e.message || "erreur") + "). Réessaie plus tard."); return; }
   byKey.delete(key); trashed.add(iss.fid);
-  try { const c = JSON.parse(localStorage.getItem(LC) || "{}") || {}; delete c[iss.fid]; localStorage.setItem(LC, JSON.stringify(c)); } catch (e) {}
+  dropFiches([iss.fid]);
   /* Si la fiche est réimportée, ses articles réapparaissent même s'ils étaient masqués */
   iss.articles.forEach(a => { if (S.status[a.id] === "masque") delete S.status[a.id]; }); saveStatus();
   if (lastRead && lastRead.key === key) { lastRead = null; try { localStorage.removeItem(LR); } catch (e) {} }
   rebuild();
   if (location.hash === "#bibliotheque") render(false); else location.hash = "#bibliotheque";
 }
-/* Bouton « Synchroniser » : relit toutes les fiches de Drive (même déjà en cache) et les scores */
+/* Synchro rapide (accueil) : fiches parues depuis 31 jours + nouvelles ou modifiées. Totale (menu) : toutes les fiches.
+   Dans les deux cas : scores, favoris, films, suivi et envois en attente. */
 const SY = { busy: false, label: "" };
-const syncBtnHTML = () => `<button class="syncbtn" id="syncbtn" data-sync aria-busy="${SY.busy}" aria-live="polite">${IC.sync}<span>${esc(SY.label || "Synchroniser")}</span></button>`;
-function setSync(label) { SY.label = label; const el = document.getElementById("syncbtn"); if (el) { el.setAttribute("aria-busy", String(SY.busy)); el.querySelector("span").textContent = label || "Synchroniser"; } }
+const syncBtnHTML = () => `<button class="syncbtn" data-sync="quick" data-label="Synchroniser" aria-busy="${SY.busy}" aria-live="polite">${IC.sync}<span>${esc(SY.label || "Synchroniser")}</span></button>`;
+function setSync(label) { SY.label = label; document.querySelectorAll("[data-sync]").forEach(el => { el.setAttribute("aria-busy", String(SY.busy)); el.querySelector("span").textContent = label || el.dataset.label; }); }
 const reading = () => document.body.classList.contains("reading");
-async function syncAll() {
+async function syncAll(full) {
   if (SY.busy) return;
-  const [okF, okS] = await Promise.all([syncFiches(true), loadScores()]);
+  const [okF, okS, okV, okT, okC] = await Promise.all([syncFiches(full ? "all" : "month"), loadScores(), connectFav(), syncSuivi(), loadFilms()]);
   if (okF === null) return;
-  setSync(okF && okS ? "À jour" : "Synchro incomplète");
-  if (okF && !okS) setFxState("err", "Fiches à jour, mais les scores n'ont pas pu être relus.");
+  const ok = okF && okS && okV && okT && okC;
+  setSync(ok ? "À jour" : "Synchro incomplète");
+  if (okF && !ok) setFxState("err", "Fiches à jour, mais n'ont pas répondu : " + [[okS, "scores"], [okV, "favoris"], [okT, "suivi"], [okC, "films"]].filter(x => !x[0]).map(x => x[1]).join(", ") + ".");
   if (!reading()) render(false);
   setTimeout(() => { if (!SY.busy) setSync(""); }, 4000);
 }
-/* Une seule synchro à la fois ; force = relire aussi les fiches inchangées. Renvoie true si tout a été lu. */
-async function syncFiches(force = false) {
+/* Envoie ce qui attend, au retour du réseau ou à la réouverture */
+function pushPending() {
+  if (SU.q.size) syncSuivi();
+  if (F.queue.length) connectFav();
+  if (Object.keys(FQ).length) loadFilms();
+}
+window.addEventListener("online", pushPending);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pushPending(); });
+/* Une seule synchro à la fois ; force = relire aussi les fiches inchangées (« month » : parues depuis 31 jours, « all » : toutes). Renvoie true si tout a été lu. */
+async function syncFiches(force = "") {
   if (SY.busy) return null;
   SY.busy = true; setSync("Synchro…");
   try { return await runSync(force); }
@@ -1599,7 +1738,6 @@ async function runSync(force) {
   let mcp;
   try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch (e) { mcp = null; }
   if (!mcp) { setFxState("local", "Connecte-toi à Google (bouton en haut) pour charger tes fiches depuis Drive. Les fiches déjà lues restent disponibles hors ligne."); return false; }
-  let cache = {}; try { cache = JSON.parse(localStorage.getItem(LC) || "{}") || {}; } catch (e) { cache = {}; }
   try {
     setFxState("wait", "Recherche de nouvelles fiches dans Drive…");
     let files = [], token = "", pages = 0;
@@ -1611,10 +1749,13 @@ async function runSync(force) {
       token = findKey(r, "nextPageToken") || "";
     } while (token && ++pages < 60);
     files = [...new Map(files.filter(f => f && f.id && !trashed.has(f.id) && /\.md$/i.test(f.title || "")).map(f => [f.id, f])).values()];
-    const todo = files.filter(f => force || !cache[f.id] || cache[f.id].m !== f.modifiedTime);
+    if (!files.length && Object.keys(FC).length) throw new Error("liste Drive vide");
+    const since = new Date(Date.now() - 31 * 864e5).toISOString().slice(0, 10);
+    const recent = f => ((/\d{4}-\d{2}-\d{2}/.exec(f.title) || [""])[0]) >= since;
+    const todo = files.filter(f => force === "all" || (force === "month" && recent(f)) || !FC[f.id] || FC[f.id].m !== f.modifiedTime);
     let done = 0, changed = false, bad = 0, fail = 0, lastDraw = 0;
     const total = todo.length;
-    for (const f of files) if (!force && cache[f.id] && cache[f.id].m === f.modifiedTime) ingest(cache[f.id].t, f.title, f.id);
+    for (const f of files) if (FC[f.id] && FC[f.id].m === f.modifiedTime) ingest(FC[f.id].t, f.title, f.id);
     const worker = async () => {
       while (todo.length) {
         const f = todo.shift();
@@ -1622,7 +1763,7 @@ async function runSync(force) {
           const r = await mcp.callTool(GD, "read_file_content", { fileId: f.id });
           const t = findKey(r, "fileContent");
           if (trashed.has(f.id)) { /* supprimée entre-temps */ }
-          else if (typeof t === "string" && t && ingest(t, f.title, f.id)) { cache[f.id] = { m: f.modifiedTime, t }; changed = true; } else bad++;
+          else if (typeof t === "string" && t && ingest(t, f.title, f.id)) { changed = true; await saveFiche(f.id, f.modifiedTime, t); } else bad++;
         } catch (e) { fail++; }
         done++; setSync(`Synchro ${done}/${total}`); setFxState("wait", `Chargement des fiches Drive : ${done} sur ${done + todo.length}…`);
         if (changed && done - lastDraw >= 15 && parseHash().view !== "issue") { lastDraw = done; rebuild(); render(false); }
@@ -1630,10 +1771,10 @@ async function runSync(force) {
     };
     await Promise.all([worker(), worker(), worker()]);
     const alive = new Set(files.map(f => f.id).filter(id => !trashed.has(id)));
-    for (const id of Object.keys(cache)) if (!alive.has(id)) delete cache[id];
     /* Fiches retirées de Drive depuis la dernière fois (seulement si la liste est complète) */
+    if (!token) await dropFiches(Object.keys(FC).filter(id => !alive.has(id)));
     if (!token) for (const [k, iss] of byKey) if (iss.fid && !alive.has(iss.fid)) { byKey.delete(k); changed = true; }
-    try { localStorage.setItem(LC, JSON.stringify(cache)); } catch (e) {}
+    if (!fdb) lsSet(LC, FC);
     if (changed) { rebuild(); if (!reading()) render(false); }
     const n = files.length - bad - fail;
     setFxState(bad || fail ? "err" : "ok", `${n} fiche${n > 1 ? "s" : ""} lue${n > 1 ? "s" : ""} dans Drive › Base de connaissance › Fiches${bad ? ` ; ${bad} illisible${bad > 1 ? "s" : ""} (format à vérifier)` : ""}${fail ? ` ; ${fail} non chargée${fail > 1 ? "s" : ""} (connexion ou Drive)` : ""}.`);
@@ -1649,7 +1790,8 @@ async function boot() {
     EXTRA = extra || [];
     const mds = await Promise.all(list.map(e => fetch(e.file).then(r => r.ok ? r.text() : "").then(t => ({ t, e }))));
     for (const { t, e } of mds) if (t) ingest(t, e.file);
-    try { const cache = JSON.parse(localStorage.getItem(LC) || "{}") || {}; for (const [id, v] of Object.entries(cache)) ingest(v.t, "", id); } catch (e) {}
+    await loadFiches();
+    for (const [id, v] of Object.entries(FC)) ingest(v.t, "", id);
     rebuild();
     render(true);
   } catch (err) {
@@ -1659,6 +1801,7 @@ async function boot() {
   connectFav();
   loadScores();
   syncFiches();
+  syncSuivi();
   loadFilms();
 }
 boot();

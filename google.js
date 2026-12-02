@@ -6,7 +6,7 @@
   const CFG = window.LISEUSE_CONFIG || {};
   /* drive (et non drive.readonly) : nécessaire pour mettre une fiche à la corbeille depuis l'appli */
   const SCOPES = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive";
-  const KT = "liseuse-google-token", KC = "liseuse-google-connected", KS = "liseuse-oauth-state", KR = "liseuse-oauth-route", KSIL = "liseuse-oauth-silent";
+  const KT = "liseuse-google-token", KC = "liseuse-google-connected", KS = "liseuse-oauth-state", KR = "liseuse-oauth-route", KSIL = "liseuse-oauth-silent", KN = "liseuse-google-nom-v1";
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
   const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (e) {} } };
   const configured = () => CFG.GOOGLE_CLIENT_ID && !/COLLE-ICI/.test(CFG.GOOGLE_CLIENT_ID);
@@ -44,7 +44,7 @@
     location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + q);
   }
   function signOut() {
-    const t = token(); ls.del(KT); ls.del(KC);
+    const t = token(); ls.del(KT); ls.del(KC); ls.del(KN);
     if (t) fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(t), { method: "POST" }).catch(() => {});
     location.reload();
   }
@@ -100,14 +100,31 @@
   window.claude.use = async name => (name === "mcp" && token() ? mcp : null);
   window.liseuseGoogle = { signIn, signOut, connected: () => !!token() };
 
-  /* ---------- Bouton de connexion dans l'en-tête ---------- */
+  /* ---------- Menu en haut à droite : prénom, synchro totale, connexion ---------- */
   let armed = 0;
+  /* Prénom du compte : lu avec le droit Drive déjà accordé, gardé pour l'affichage hors ligne */
+  async function loadName() {
+    try {
+      const r = await api("https://www.googleapis.com/drive/v3/about?fields=user(displayName)");
+      const n = ((r.user && r.user.displayName) || "").trim().split(/\s+/)[0];
+      if (n) { ls.set(KN, n); paintButton(); }
+    } catch (e) {}
+  }
+  const CHEV = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l4 4 4-4"/></svg>';
   function paintButton() {
-    const b = document.getElementById("gauth"); if (!b) return;
-    const on = !!token();
+    const b = document.getElementById("gauth"), m = document.getElementById("gmenu"); if (!b || !m) return;
+    const on = !!token(), known = ls.get(KC) === "1", name = ls.get(KN) || "";
     b.dataset.on = on ? "1" : "";
-    b.textContent = on ? (armed ? "Se déconnecter ?" : "Google ✓") : (ls.get(KC) === "1" ? "Se reconnecter" : "Connexion Google");
-    b.title = on ? "Connecté à Google Sheets et Drive. Touche deux fois pour te déconnecter." : "Se connecter avec ton compte Google pour lire tes fiches, tes favoris et tes films.";
+    b.querySelector("span").textContent = name || (on ? "Mon compte" : "Connexion");
+    const who = m.querySelector("p"); who.textContent = "";
+    if (on) { who.append(name ? "Connecté : " : "Connecté à Google"); if (name) { const x = document.createElement("b"); x.textContent = name; who.append(x); } }
+    else who.textContent = known ? "Session Google expirée : reconnecte-toi pour synchroniser." : "Connecte-toi pour charger tes fiches, tes favoris et tes films.";
+    m.querySelector("[data-sync]").hidden = !on;
+    m.querySelector("[data-gact]").textContent = on ? (armed ? "Confirmer la déconnexion ?" : "Se déconnecter de Google") : (known ? "Se reconnecter à Google" : "Se connecter à Google");
+  }
+  function toggleMenu(open) {
+    const b = document.getElementById("gauth"), m = document.getElementById("gmenu"); if (!b || !m) return;
+    m.hidden = !open; b.setAttribute("aria-expanded", String(open)); armed = 0; paintButton();
   }
   function alertBox(msg) {
     let n = document.getElementById("gmsg");
@@ -116,12 +133,19 @@
   }
   document.addEventListener("DOMContentLoaded", () => {
     const wrap = document.querySelector(".top .wrap"); if (!wrap) return;
-    const b = document.createElement("button"); b.id = "gauth"; b.type = "button"; wrap.append(b);
-    b.addEventListener("click", () => {
+    const box = document.createElement("div"); box.id = "gbox";
+    box.innerHTML = `<button id="gauth" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="gmenu"><span></span>${CHEV}</button>
+      <div id="gmenu" hidden><p></p><button type="button" data-sync="full" data-label="Tout resynchroniser"><span>Tout resynchroniser</span></button><button type="button" data-gact></button></div>`;
+    wrap.append(box);
+    box.querySelector("#gauth").addEventListener("click", () => toggleMenu(box.querySelector("#gmenu").hidden));
+    box.querySelector("[data-gact]").addEventListener("click", () => {
       if (!token()) return signIn(false);
       if (armed) return signOut();
       armed = 1; paintButton(); setTimeout(() => { armed = 0; paintButton(); }, 3000);
     });
+    document.addEventListener("click", e => { if (!box.contains(e.target)) toggleMenu(false); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !box.querySelector("#gmenu").hidden) { toggleMenu(false); box.querySelector("#gauth").focus(); } });
+    if (token()) loadName();
     paintButton();
     if (lastError) alertBox(lastError);
     else if (!configured()) alertBox("Configuration à finir : colle ton ID client Google dans config.js.");

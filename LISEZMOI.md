@@ -36,7 +36,7 @@ Sur GitHub, ouvre `config.js` et clique sur le crayon. Remplace `COLLE-ICI-TON-I
 ## 4. Installer sur l'iPhone (1 min)
 
 1. Ouvre ton adresse GitHub Pages dans **Safari**.
-2. Touche **Connexion Google**, en haut à droite. Google affiche « Cette appli n'a pas été validée » : c'est normal, puisque c'est ton appli personnelle en mode test. Touche **Continuer**, puis autorise l'accès.
+2. Touche **Connexion**, en haut à droite, puis **Se connecter à Google**. Google affiche « Cette appli n'a pas été validée » : c'est normal, puisque c'est ton appli personnelle en mode test. Touche **Continuer**, puis autorise l'accès.
 3. Touche **Partager → Sur l'écran d'accueil**.
 
 Lance ensuite l'appli depuis son icône et reconnecte-toi une fois à Google à l'intérieur : sur iPhone, l'appli installée ne partage pas sa connexion avec Safari.
@@ -45,9 +45,10 @@ Lance ensuite l'appli depuis son icône et reconnecte-toi une fois à Google à 
 
 ## Bon à savoir
 
-- **Connexion** : Google donne un accès valable une heure. L'appli le renouvelle toute seule à l'ouverture, ce qui provoque un court rechargement. Si ça ne marche pas, le bouton passe à « Se reconnecter ».
+- **Connexion** : Google donne un accès valable une heure. L'appli le renouvelle toute seule à l'ouverture, ce qui provoque un court rechargement. Si ça ne marche pas, le menu en haut à droite propose « Se reconnecter à Google ».
 - **Droits demandés** : lecture et écriture de tes Google Sheets (pour les favoris et les notes de films), accès à ton Drive (pour lire les fiches, et mettre une fiche à la corbeille quand tu touches « Supprimer »). L'appli ne supprime rien d'autre ; une fiche supprimée reste 30 jours dans la corbeille de Drive.
-- **Déconnexion** : touche deux fois « Google ✓ ».
-- **Lu / À lire** : ces statuts restent sur l'appareil, ils ne sont pas synchronisés avec la version Claude. Les favoris et les films, eux, sont partagés, car ils passent par la Google Sheet.
+- **Menu en haut à droite** : ton prénom, « Tout resynchroniser » et la connexion Google. Pour te déconnecter, touche « Se déconnecter de Google » puis confirme.
+- **Synchronisation** : « Synchroniser », sur l'accueil, relit les fiches parues depuis 31 jours et celles qui ont changé ; « Tout resynchroniser » relit tout.
+- **Lu / À lire / Masqué** : enregistrés sur l'appareil et dans l'onglet « Suivi » de ta Google Sheet, comme les favoris et les films. Ce qui est fait hors ligne est envoyé à la connexion suivante.
 - **Mise à jour de l'appli** : remplace les fichiers sur GitHub. L'iPhone prend la nouvelle version à l'ouverture suivante.
 - **Les identifiants de ta Sheet et de ton dossier** sont visibles dans le code public. Ce n'est pas un problème : sans connexion à ton compte Google, personne ne peut lire leur contenu.
