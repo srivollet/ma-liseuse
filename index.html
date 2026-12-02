@@ -261,6 +261,12 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -.015em; margin: 0; }
 .toptog[aria-pressed="true"] { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
 .toptog[aria-pressed="true"]::before { background: currentColor; }
 .topwrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 4px; }
+.syncbtn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 14px; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.syncbtn svg { width: 16px; height: 16px; flex: none; }
+.syncbtn[aria-busy="true"] { cursor: default; }
+.syncbtn[aria-busy="true"] svg { animation: syncspin 1s linear infinite; }
+@keyframes syncspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .syncbtn[aria-busy="true"] svg { animation: none; } }
 .topwrap .topnote { font-size: 13px; color: var(--ink-3); }
 .c-top4u { position: relative; z-index: 1; display: inline-block; align-self: flex-start; margin-top: 10px; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-size: 13px; font-weight: 700; }
 .row-i .rt .p4u { color: var(--ok); font-weight: 600; }
@@ -838,14 +844,14 @@ function scorePill(a) {
   const v = scoreOf(a); if (!v) return "";
   return `<span class="spill${v.s >= SC.seuil ? " hi" : ""}"${v.w ? ` title="${esc(v.w)}"` : ""} aria-label="Pertinence ${v.s} %${v.w ? " : " + esc(v.w) : ""}">${v.s} %</span>`;
 }
-function topToggle() {
+function topToggle(extra = "") {
   const note = topOn && !SC.loaded ? `<span class="topnote">Scores pas encore chargés : tous les articles sont affichés.</span>` : "";
-  return `<div class="topwrap"><button class="toptog" data-top aria-pressed="${topOn}">Pour toi · ${SC.seuil} % et plus</button>${note}</div>`;
+  return `<div class="topwrap"><button class="toptog" data-top aria-pressed="${topOn}">Pour toi · ${SC.seuil} % et plus</button>${extra}${note}</div>`;
 }
 async function loadScores() {
   let mcp;
   try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch (e) { mcp = null; }
-  if (!mcp) return;
+  if (!mcp) return false;
   try {
     const [r, p] = await Promise.all([
       mcp.callTool(GS, "get_values", { spreadsheetId: SHEET_ID, range: "Index!N2:P20000" }).then(payloadOf),
@@ -857,7 +863,8 @@ async function loadScores() {
     try { localStorage.setItem(LSC, JSON.stringify({ at: SC.at, seuil: SC.seuil, rows })); } catch (e) {}
     /* Pas de nouveau rendu en pleine lecture, pour ne pas déranger */
     if (!document.body.classList.contains("reading")) render(false);
-  } catch (e) { /* on garde les scores en cache */ }
+    return true;
+  } catch (e) { /* on garde les scores en cache */ return false; }
 }
 
 /* ---------- Icônes ---------- */
@@ -867,6 +874,7 @@ const IC = {
   chev: '<svg class="chev" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg>',
   star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
   search: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>',
+  sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 00-14.3-4L3 10M3 4v6h6M4 13a8 8 0 0014.3 4L21 14M21 20v-6h-6"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
   hide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A9.9 9.9 0 0112 5c5 0 8.5 4.2 9.6 6.2a1.6 1.6 0 010 1.6 15.6 15.6 0 01-2.7 3.4M6.6 6.6C4.6 7.9 3.2 9.8 2.4 11.2a1.6 1.6 0 000 1.6C3.5 14.8 7 19 12 19a9.6 9.6 0 005.4-1.6"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/><path d="M3 3l18 18"/></svg>',
   list: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4.5h12M3 9h12M3 13.5h8"/></svg>'
@@ -952,7 +960,7 @@ function viewLibrary() {
     + (weeks.length > shown.length ? `<button class="more" data-more="weeks">Voir les ${monthly ? "mois plus anciens" : "semaines plus anciennes"}</button>` : "");
   const alert = FX.state === "local" || FX.state === "err";
   return `<div class="lib">${alert ? fxNoteHTML() : ""}${resumeHTML()}${SOURCES.length > 1 ? segBar() : ""}
-  ${topToggle()}
+  ${topToggle(syncBtnHTML())}
   ${shelves || `<div class="empty">${topActive() ? `Aucun numéro avec un article à ${SC.seuil} % ou plus pour cette source.` : "Aucun numéro pour cette source."}</div>`}
   ${alert ? "" : `<div class="libfoot">${fxNoteHTML()}</div>`}</div>`;
 }
@@ -1486,6 +1494,7 @@ document.addEventListener("click", e => {
   const mo = e.target.closest("[data-more]"); if (mo) { if (mo.dataset.more === "weeks") S.weeks = (S.weeks || WEEKS_FIRST) + WEEKS_MORE; else S.more[mo.dataset.more] = true; render(false); return; }
   if (e.target.closest("#tocsheet a")) { closeToc(); }
   const hd = e.target.closest("[data-hide]"); if (hd) { e.preventDefault(); hideArt(hd.dataset.hide, hd.dataset.go); return; }
+  if (e.target.closest("[data-sync]")) { syncAll(); return; }
   const dl = e.target.closest("[data-del]"); if (dl) { e.preventDefault(); delFiche(dl.dataset.del); return; }
   const uh = e.target.closest("[data-unhide]"); if (uh) { delete S.status[uh.dataset.unhide]; saveStatus(); render(false); return; }
   const ud = e.target.closest("[data-undo]"); if (ud) { undoHide(); return; }
@@ -1548,6 +1557,7 @@ function fxNoteHTML() {
   return `<div class="favnote" id="fxnote"><span class="dotsync ${cls}"></span><span>${esc(FX.msg)}</span></div>`;
 }
 /* Supprimer = mettre la fiche .md à la corbeille de Drive ; le skill base-de-connaissance pourra la recréer */
+const trashed = new Set(); /* fiches supprimées pendant la session : une synchro en cours ne doit pas les remettre */
 async function delFiche(key) {
   const iss = byKey.get(key); if (!iss || !iss.fid) return;
   if (!confirm(`Supprimer « ${issueLabel(iss)} » ?\n\nLa fiche part dans la corbeille de Drive (récupérable 30 jours). Tu pourras la réimporter plus tard.`)) return;
@@ -1556,7 +1566,7 @@ async function delFiche(key) {
   if (!mcp) { alert("Connecte-toi à Google (bouton en haut) pour supprimer une fiche."); return; }
   try { await mcp.callTool(GD, "trash_file", { fileId: iss.fid }); }
   catch (e) { alert(/403/.test(String(e && e.message)) ? "Google refuse la suppression : reconnecte-toi à Google pour accorder le droit d'écriture sur Drive." : "La suppression n'a pas marché (" + (e && e.message || "erreur") + "). Réessaie plus tard."); return; }
-  byKey.delete(key);
+  byKey.delete(key); trashed.add(iss.fid);
   try { const c = JSON.parse(localStorage.getItem(LC) || "{}") || {}; delete c[iss.fid]; localStorage.setItem(LC, JSON.stringify(c)); } catch (e) {}
   /* Si la fiche est réimportée, ses articles réapparaissent même s'ils étaient masqués */
   iss.articles.forEach(a => { if (S.status[a.id] === "masque") delete S.status[a.id]; }); saveStatus();
@@ -1564,10 +1574,31 @@ async function delFiche(key) {
   rebuild();
   if (location.hash === "#bibliotheque") render(false); else location.hash = "#bibliotheque";
 }
-async function syncFiches() {
+/* Bouton « Synchroniser » : relit toutes les fiches de Drive (même déjà en cache) et les scores */
+const SY = { busy: false, label: "" };
+const syncBtnHTML = () => `<button class="syncbtn" id="syncbtn" data-sync aria-busy="${SY.busy}" aria-live="polite">${IC.sync}<span>${esc(SY.label || "Synchroniser")}</span></button>`;
+function setSync(label) { SY.label = label; const el = document.getElementById("syncbtn"); if (el) { el.setAttribute("aria-busy", String(SY.busy)); el.querySelector("span").textContent = label || "Synchroniser"; } }
+const reading = () => document.body.classList.contains("reading");
+async function syncAll() {
+  if (SY.busy) return;
+  const [okF, okS] = await Promise.all([syncFiches(true), loadScores()]);
+  if (okF === null) return;
+  setSync(okF && okS ? "À jour" : "Synchro incomplète");
+  if (okF && !okS) setFxState("err", "Fiches à jour, mais les scores n'ont pas pu être relus.");
+  if (!reading()) render(false);
+  setTimeout(() => { if (!SY.busy) setSync(""); }, 4000);
+}
+/* Une seule synchro à la fois ; force = relire aussi les fiches inchangées. Renvoie true si tout a été lu. */
+async function syncFiches(force = false) {
+  if (SY.busy) return null;
+  SY.busy = true; setSync("Synchro…");
+  try { return await runSync(force); }
+  finally { SY.busy = false; setSync(""); }
+}
+async function runSync(force) {
   let mcp;
   try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch (e) { mcp = null; }
-  if (!mcp) { setFxState("local", "Connecte-toi à Google (bouton en haut) pour charger tes fiches depuis Drive. Les fiches déjà lues restent disponibles hors ligne."); return; }
+  if (!mcp) { setFxState("local", "Connecte-toi à Google (bouton en haut) pour charger tes fiches depuis Drive. Les fiches déjà lues restent disponibles hors ligne."); return false; }
   let cache = {}; try { cache = JSON.parse(localStorage.getItem(LC) || "{}") || {}; } catch (e) { cache = {}; }
   try {
     setFxState("wait", "Recherche de nouvelles fiches dans Drive…");
@@ -1579,29 +1610,36 @@ async function syncFiches() {
       files = files.concat(findKey(r, "files") || []);
       token = findKey(r, "nextPageToken") || "";
     } while (token && ++pages < 60);
-    files = [...new Map(files.filter(f => f && f.id && /\.md$/i.test(f.title || "")).map(f => [f.id, f])).values()];
-    const todo = files.filter(f => !cache[f.id] || cache[f.id].m !== f.modifiedTime);
-    let done = 0, changed = false, bad = 0, lastDraw = 0;
-    for (const f of files) if (cache[f.id] && cache[f.id].m === f.modifiedTime) ingest(cache[f.id].t, f.title, f.id);
+    files = [...new Map(files.filter(f => f && f.id && !trashed.has(f.id) && /\.md$/i.test(f.title || "")).map(f => [f.id, f])).values()];
+    const todo = files.filter(f => force || !cache[f.id] || cache[f.id].m !== f.modifiedTime);
+    let done = 0, changed = false, bad = 0, fail = 0, lastDraw = 0;
+    const total = todo.length;
+    for (const f of files) if (!force && cache[f.id] && cache[f.id].m === f.modifiedTime) ingest(cache[f.id].t, f.title, f.id);
     const worker = async () => {
       while (todo.length) {
         const f = todo.shift();
         try {
           const r = await mcp.callTool(GD, "read_file_content", { fileId: f.id });
           const t = findKey(r, "fileContent");
-          if (typeof t === "string" && t && ingest(t, f.title, f.id)) { cache[f.id] = { m: f.modifiedTime, t }; changed = true; } else bad++;
-        } catch (e) {}
-        done++; setFxState("wait", `Chargement des fiches Drive : ${done} sur ${done + todo.length}…`);
+          if (trashed.has(f.id)) { /* supprimée entre-temps */ }
+          else if (typeof t === "string" && t && ingest(t, f.title, f.id)) { cache[f.id] = { m: f.modifiedTime, t }; changed = true; } else bad++;
+        } catch (e) { fail++; }
+        done++; setSync(`Synchro ${done}/${total}`); setFxState("wait", `Chargement des fiches Drive : ${done} sur ${done + todo.length}…`);
         if (changed && done - lastDraw >= 15 && parseHash().view !== "issue") { lastDraw = done; rebuild(); render(false); }
       }
     };
     await Promise.all([worker(), worker(), worker()]);
-    for (const id of Object.keys(cache)) if (!files.some(f => f.id === id)) delete cache[id];
+    const alive = new Set(files.map(f => f.id).filter(id => !trashed.has(id)));
+    for (const id of Object.keys(cache)) if (!alive.has(id)) delete cache[id];
+    /* Fiches retirées de Drive depuis la dernière fois (seulement si la liste est complète) */
+    if (!token) for (const [k, iss] of byKey) if (iss.fid && !alive.has(iss.fid)) { byKey.delete(k); changed = true; }
     try { localStorage.setItem(LC, JSON.stringify(cache)); } catch (e) {}
-    if (changed) { rebuild(); render(false); }
-    setFxState(bad ? "err" : "ok", `${files.length - bad} fiche${files.length - bad > 1 ? "s" : ""} lue${files.length - bad > 1 ? "s" : ""} dans Drive › Base de connaissance › Fiches${bad ? ` ; ${bad} illisible${bad > 1 ? "s" : ""} (format à vérifier)` : ""}.`);
+    if (changed) { rebuild(); if (!reading()) render(false); }
+    const n = files.length - bad - fail;
+    setFxState(bad || fail ? "err" : "ok", `${n} fiche${n > 1 ? "s" : ""} lue${n > 1 ? "s" : ""} dans Drive › Base de connaissance › Fiches${bad ? ` ; ${bad} illisible${bad > 1 ? "s" : ""} (format à vérifier)` : ""}${fail ? ` ; ${fail} non chargée${fail > 1 ? "s" : ""} (connexion ou Drive)` : ""}.`);
+    return !bad && !fail;
   } catch (e) {
-    setFxState("err", "Le dossier Drive n'a pas répondu : fiches déjà connues affichées.");
+    setFxState("err", "Le dossier Drive n'a pas répondu : fiches déjà connues affichées."); return false;
   }
 }
 
