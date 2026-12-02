@@ -1,6 +1,6 @@
 /* Service worker : l'appli s'ouvre même sans réseau. Les fichiers de l'appli sont pris en réseau d'abord
    (pour avoir les mises à jour), sinon depuis le cache. Les appels Google (Sheets, Drive, connexion) ne passent jamais par le cache. */
-const V = "liseuse-v14";
+const V = "liseuse-v15";
 const SHELL = ["./", "index.html", "config.js", "google.js", "manifest.webmanifest", "issues.json", "glossaire.json", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

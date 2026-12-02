@@ -519,7 +519,7 @@ function normTheme(raw) {
   return { theme: raw.trim(), sub: "" };
 }
 const MOIS = ["janvier","fevrier","mars","avril","mai","juin","juillet","aout","septembre","octobre","novembre","decembre"];
-function frDate(d) { const m = norm(d || "").match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/); if (!m) return ""; const k = MOIS.indexOf(m[2]); return k < 0 ? "" : `${m[3]}-${String(k + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`; }
+function frDate(d) { const m = norm(d || "").match(/(\d{1,2})(?:er)?\s+([a-z]+)\s+(\d{4})/); if (!m) return ""; const k = MOIS.indexOf(m[2]); return k < 0 ? "" : `${m[3]}-${String(k + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`; }
 const slugId = s => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 /* Clé stable d'un article, identique à la colonne ID de la Google Sheet : source-numéro-titre */
 const artKey = (src, num, title) => `${slugId(src)}-${num}-${slugId(title).slice(0, 60).replace(/-+$/, "")}`;
