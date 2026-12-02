@@ -354,7 +354,7 @@ mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding
 .hidlist { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .hidlist > div { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
 .hidlist > div + div { border-top: 1px solid var(--line); }
-.hidlist a { flex: 1; min-width: 0; text-decoration: none; color: var(--ink-2); }
+.hidlist a, .hidlist .t { flex: 1; min-width: 0; text-decoration: none; color: var(--ink-2); }
 .hidlist small { display: block; font-size: 12.5px; color: var(--ink-3); }
 .delfiche { display: block; margin: 22px auto 0; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); background: transparent; border-radius: 999px; font-weight: 600; font-size: 14px; color: #b3261e; cursor: pointer; }
 .hidlist button { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; color: var(--accent); cursor: pointer; }
@@ -705,7 +705,9 @@ function linkTerms(root) {
 
 /* ---------- Suivi lu / à lire (compte claude.ai si dispo, sinon ce navigateur) ---------- */
 const LS = "epsiloon-suivi-v1";
-try { S.status = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { S.status = {}; }
+const STATUTS = new Set(["lu", "alire", "masque", "supprime"]); /* seules valeurs acceptées, d'où qu'elles viennent */
+const cleanSt = o => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => STATUTS.has(v)));
+try { S.status = cleanSt(JSON.parse(localStorage.getItem(LS) || "{}")); } catch (e) { S.status = {}; }
 let remote = null, chain = Promise.resolve(), syncMsg = "Suivi enregistré dans ce navigateur.";
 /* Écriture locale : un échec (stockage plein) est affiché au lieu de passer inaperçu */
 let storeErr = false;
@@ -748,19 +750,19 @@ async function syncSuivi() {
     if (!mcp) { setSuiviMsg(`Suivi gardé sur cet appareil${SU.q.size ? ` (${SU.q.size} à envoyer)` : ""} : il partira dans ta Google Sheet à la prochaine connexion.`); return false; }
     const rows = await readSuivi(mcp), far = new Map();
     rows.forEach((r, i) => {
-      const id = unq(r[0]); if (!id || id === SUIVI_HEAD[0]) return;
+      const id = unq(r[0]), v = unq(r[1]); if (!id || id === SUIVI_HEAD[0] || (v && !STATUTS.has(v))) return;
       const t = Date.parse(unq(r[2])) || 0, old = far.get(id);
-      far.set(id, old && old.t > t ? { ...old, row: i + 1 } : { st: unq(r[1]), t, row: i + 1 });
+      far.set(id, old && old.t > t ? { ...old, row: i + 1 } : { st: v, t, row: i + 1 });
     });
     let changed = false;
     for (const [id, r] of far) {
       const lt = SU.t[id] || 0;
-      if (r.t > lt) { if ((S.status[id] || "") !== r.st) { changed = true; if (r.st) S.status[id] = r.st; else delete S.status[id]; } SU.t[id] = r.t; SU.q.delete(id); }
+      if (r.t > lt) { if ((S.status[id] || "") !== r.st || id.startsWith("fiche:")) { changed = true; if (r.st) S.status[id] = r.st; else delete S.status[id]; } SU.t[id] = r.t; SU.q.delete(id); }
       else if (r.t < lt) SU.q.add(id); else SU.q.delete(id);
     }
     for (const id of Object.keys(S.status)) if (!far.has(id)) { SU.t[id] = SU.t[id] || 1; SU.q.add(id); }
     stBase = { ...S.status }; lsSet(LS, S.status); saveSU();
-    if (changed) { if (document.body.classList.contains("reading")) refreshStatusUI(); else render(false); }
+    if (changed) { rebuild(); if (document.body.classList.contains("reading")) refreshStatusUI(); else render(false); }
     /* Envoi : nouvelles lignes d'un coup, lignes connues sur place (l'apostrophe force le texte : « 58-1 » n'est pas une date) */
     const sent = [...SU.q].map(id => ({ id, t: SU.t[id] || 1, st: S.status[id] || "" }));
     const line = x => ["'" + x.id, x.st, "'" + new Date(x.t).toISOString()];
@@ -782,7 +784,7 @@ async function connectStore() {
     const ref = db.collection("data/users/" + id).doc("suivi");
     const snap = await Promise.race([ref.get(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 10000))]);
     remote = ref;
-    if (snap.exists) { const items = (snap.data() || {}).items || {}; S.status = { ...S.status, ...items }; try { localStorage.setItem(LS, JSON.stringify(S.status)); } catch (e) {} }
+    if (snap.exists) { const items = (snap.data() || {}).items || {}; S.status = { ...S.status, ...cleanSt(items) }; try { localStorage.setItem(LS, JSON.stringify(S.status)); } catch (e) {} }
     else if (Object.keys(S.status).length) saveStatus();
     syncMsg = "Suivi synchronisé avec ton compte (mobile et ordinateur).";
     render(false);
@@ -806,7 +808,9 @@ const saveFavLocal = () => { lsSet(LF, [...F.map.values()]); lsSet(LQ, F.queue);
 const isFav = a => F.map.has(a.key);
 const nowIso = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
 function favFromArt(a) { return { key: a.key, src: a.src, num: String(a.num), date: a.dateISO || "", title: a.title, theme: a.theme || "", link: a.link || "", added: nowIso(), note: "" }; }
-const favRow = f => [f.key, f.src, f.num, f.date, f.title, f.theme, f.link, f.added, f.note || ""];
+/* Un texte qui commence par = + - @ serait lu comme une formule par Sheets : l'apostrophe force le texte (elle ne s'affiche pas) */
+const txt = v => (/^\s*[=+\-@]/.test(String(v == null ? "" : v)) ? "'" + v : v);
+const favRow = f => [f.key, f.src, f.num, f.date, f.title, f.theme, f.link, f.added, f.note || ""].map(txt);
 function toggleFav(a) {
   if (F.map.has(a.key)) { F.map.delete(a.key); F.queue = F.queue.filter(q => q.key !== a.key || q.op !== "add"); F.queue.push({ op: "del", key: a.key }); }
   else { const f = favFromArt(a); F.map.set(a.key, f); F.queue = F.queue.filter(q => q.key !== a.key || q.op !== "del"); F.queue.push({ op: "add", key: a.key, fav: f }); }
@@ -1065,7 +1069,7 @@ function viewIssue(iss) {
   <h2 class="shelf-h">Sommaire</h2>
   <div class="toc-box">${tocHTML(iss)}</div>
   ${(n => n ? `<p class="note">${n} article${n > 1 ? "s" : ""} masqué${n > 1 ? "s" : ""} (« Pas intéressé »). Tu peux les rétablir dans <a href="#suivi">Suivi</a>.</p>` : "")(iss.articles.filter(isHidden).length)}
-  ${iss.fid ? `<button class="delfiche" data-del="${esc(iss.key)}">Supprimer ce numéro (corbeille Drive)</button>` : ""}</div>`;
+  ${iss.fid ? `<button class="delfiche" data-del="${esc(iss.key)}">Supprimer ce numéro</button>` : ""}</div>`;
 }
 
 /* ---------- Lecture : un article à la fois ---------- */
@@ -1083,7 +1087,7 @@ function readerChrome(iss, part, inner, a) {
   const one = single(iss);
   return `<div class="rbar" id="rbar"><a class="rback" href="${issHome(iss)}" aria-label="${one ? "Retour aux numéros" : "Retour au sommaire du numéro"}">${IC_PREV}<span>${esc(issueLabel(iss))}</span></a><span class="sp"></span>
     ${a ? `<button class="rbtn" data-hide="${esc(a.id)}" data-go="${esc(nv.next)}" aria-label="Pas intéressé : masquer cet article" title="Pas intéressé">${IC.hide}</button>` : ""}
-    ${one && iss.fid ? `<button class="rbtn" data-del="${esc(iss.key)}" aria-label="Supprimer cette fiche (corbeille Drive)" title="Supprimer">${IC.trash}</button>` : ""}
+    ${one && iss.fid ? `<button class="rbtn" data-del="${esc(iss.key)}" aria-label="Supprimer cette fiche" title="Supprimer">${IC.trash}</button>` : ""}
     <button class="rbtn aa" id="openaa" aria-label="Réglages de lecture" aria-haspopup="dialog">Aa</button>
     ${one ? "" : `<button class="rbtn" id="opentoc" aria-label="Sommaire du numéro" aria-haspopup="dialog">${IC.list}</button>`}</div>
   <div class="rprog" aria-hidden="true"><i id="rprog"></i></div>
@@ -1253,6 +1257,8 @@ function viewSuivi() {
   ${lus.length ? `<div class="cards">${lus.map(a => acard(a)).join("")}</div>` : `<div class="empty">Aucun article marqué lu.</div>`}
   ${(h => h.length ? `<h2 class="group-title">Masqués <span>${h.length}</span></h2>
   <div class="hidlist">${h.map(a => `<div><a href="#n${a.issue}-${a.idx}"><small>${esc(srcLabel(a.src, a.num, a.dateISO))}</small>${esc(a.title)}</a><button data-unhide="${esc(a.id)}">Rétablir</button></div>`).join("")}</div>` : "")(S.arts.filter(isHidden))}
+  ${(d => d.length ? `<h2 class="group-title">Fiches supprimées <span>${d.length}</span></h2>
+  <div class="hidlist">${d.map(i => `<div><span class="t"><small>${esc(issueLabel(i))}</small>${esc(i.cover || issueLabel(i))}</span><button data-undel="${esc(i.key)}">Rétablir</button></div>`).join("")}</div>` : "")([...byKey.values()].filter(isDeleted))}
   <h2 class="group-title">Par numéro</h2>
   <div class="cards">${S.issues.filter(iss => !allHidden(iss)).map(iss => `<a class="acard" href="#n${iss.key}"><div class="eyebrow"><span class="rub">${esc(issueLabel(iss))}</span><span>${esc(iss.month)}</span></div><h3>${esc(iss.cover)}</h3>${progressHTML(iss)}</a>`).join("")}</div>`;
 }
@@ -1263,7 +1269,6 @@ const CN = { rows: [], loaded: false, state: "", msg: "", tab: "jour", genre: ""
 const CCOL = ["id", "title", "year", "director", "actors", "genre", "duration", "age", "synopsis", "notePresse", "noteSpectateurs", "streaming", "allocine", "proposedOn", "answer", "fav", "avis", "kids"];
 const ANS = { vu5: ["5", "Adoré"], vu4: ["4", "Aimé"], vu3: ["3", "Mitigé"], vu2: ["2", "Bof"], vu1: ["1", "Pas aimé"], pas_tente: ["", "Pas vu, ça me tente"], pas_bof: ["", "Pas vu, sans intérêt"], "": ["", "À noter"] };
 const SEEN = ["vu5", "vu4", "vu3", "vu2", "vu1"];
-const KIDS = ["Paul", "Louis", "Clement", "Huijun"];
 const AGES = ["Tout public", "Dès 6 ans", "Dès 8-10 ans", "Interdit -12 ans", "Interdit -16 ans", "Non renseigné"];
 try { const c = JSON.parse(localStorage.getItem(LCINE) || "null"); if (c && Array.isArray(c)) { CN.rows = c; CN.loaded = true; } } catch (e) {}
 const rowToFilm = (r, i) => { const o = { row: i + 2 }; CCOL.forEach((k, j) => { o[k] = r[j] == null ? "" : String(r[j]); }); o.fav = /^(oui|true|1|x)$/i.test(o.fav); return o; };
@@ -1320,7 +1325,7 @@ async function flushFilms(m) {
     for (const id of ids0) {
       const idx = ids.indexOf(id), q = FQ[id]; if (!q) continue;
       if (idx < 1) { lost++; continue; }
-      await m.callTool(GS, "update_values", { spreadsheetId: SHEET_ID, range: `Films!O${idx + 1}:Q${idx + 1}`, values: [[q.answer, q.fav ? "oui" : "", q.avis]] });
+      await m.callTool(GS, "update_values", { spreadsheetId: SHEET_ID, range: `Films!O${idx + 1}:Q${idx + 1}`, values: [[q.answer, q.fav ? "oui" : "", q.avis].map(txt)] });
       if (FQ[id] === q) { delete FQ[id]; lsSet(LFQ, FQ); }
     }
     setCineState(lost ? "err" : "ok", lost ? `${lost} film${lost > 1 ? "s" : ""} introuvable${lost > 1 ? "s" : ""} dans la Sheet : modification gardée sur cet appareil.` : "Notes de films enregistrées dans Google Sheets.");
@@ -1418,7 +1423,7 @@ function drawCine() {
   html += cineChips("genre", "Genre", sortc(gc), CN.genre);
   if (dirs.length) html += cineChips("dir", "Réalisateur", dirs, CN.dir);
   html += cineChips("age", "Âge", AGES.filter(a => ac[a]).map(a => [a, `${a} ${ac[a]}`]), CN.age);
-  if (Object.keys(kc).length) html += cineChips("kid", "Pour", KIDS.filter(k => kc[k]).map(k => [k, `${k} ${kc[k]}`]), CN.kid);
+  if (Object.keys(kc).length) html += cineChips("kid", "Pour", Object.keys(kc).sort((a, b) => a.localeCompare(b, "fr")).map(k => [k, `${k} ${kc[k]}`]), CN.kid);
   let body = "";
   for (const k of keys) {
     const g = list.filter(f => (f.answer || "") === k).sort((a, b) => (+a.year || 9999) - (+b.year || 9999) || a.title.localeCompare(b.title, "fr"));
@@ -1591,6 +1596,7 @@ document.addEventListener("click", e => {
   const hd = e.target.closest("[data-hide]"); if (hd) { e.preventDefault(); hideArt(hd.dataset.hide, hd.dataset.go); return; }
   const sy = e.target.closest("[data-sync]"); if (sy) { syncAll(sy.dataset.sync === "full"); return; }
   const dl = e.target.closest("[data-del]"); if (dl) { e.preventDefault(); delFiche(dl.dataset.del); return; }
+  const ur = e.target.closest("[data-undel]"); if (ur) { delete S.status["fiche:" + ur.dataset.undel]; saveStatus(); rebuild(); render(false); return; }
   const uh = e.target.closest("[data-unhide]"); if (uh) { delete S.status[uh.dataset.unhide]; saveStatus(); render(false); return; }
   const ud = e.target.closest("[data-undo]"); if (ud) { undoHide(); return; }
   const fv = e.target.closest("[data-fav]"); if (fv) { const a = S.arts.find(x => x.id === fv.dataset.fav); if (a) toggleFav(a); return; }
@@ -1668,8 +1674,11 @@ async function saveFiche(id, m, t) { FC[id] = { m, t }; if (fdb) await fdbWrite(
 async function dropFiches(ids) { ids.forEach(id => delete FC[id]); if (!ids.length) return; if (fdb) await fdbWrite(st => ids.forEach(id => st.delete(id))); else lsSet(LC, FC); }
 let EXTRA = [];
 const byKey = new Map();
+/* Fiche supprimée : notée dans le suivi (« fiche:clé »), cachée partout ; un fichier Drive plus récent que la suppression la fait revenir */
+const delKey = iss => "fiche:" + iss.key;
+const isDeleted = iss => S.status[delKey(iss)] === "supprime" && (Date.parse(iss.m) || 0) <= (SU.t[delKey(iss)] || 0);
 function rebuild() {
-  S.issues = [...byKey.values()].sort((a, b) => (b.dateISO || "").localeCompare(a.dateISO || "") || b.num - a.num);
+  S.issues = [...byKey.values()].filter(i => !isDeleted(i)).sort((a, b) => (b.dateISO || "").localeCompare(a.dateISO || "") || b.num - a.num);
   S.arts = S.issues.flatMap(i => i.articles);
   S.gloss = new Map();
   for (const a of S.arts) for (const x of a.lexique) addTerm(x.term, x.def, { id: a.id, issue: a.issue, idx: a.idx, rubrique: a.rubrique, label: srcLabel(a.src, a.num, a.dateISO) }, false);
@@ -1678,26 +1687,20 @@ function rebuild() {
 }
 /* Google Drive renvoie le Markdown échappé (\\# , \\*\\* , \\[ …) : on retire ces barres obliques */
 const unescapeMd = t => String(t).replace(/\r/g, "").replace(/\\([\\`*_{}\[\]()#+\-.!>~|<])/g, "$1").replace(/[ \t]+$/gm, "");
-function ingest(md, file, fid) { const iss = md && parseIssue(unescapeMd(md), { file }); if (iss && iss.num && iss.articles.length) { iss.fid = fid || "";  if (!HIDDEN_SRC.has(iss.source)) byKey.set(iss.key, iss); return iss; } return null; }
+function ingest(md, file, fid, m) { const iss = md && parseIssue(unescapeMd(md), { file }); if (iss && iss.num && iss.articles.length) { iss.fid = fid || ""; iss.m = m || ""; const old = byKey.get(iss.key); /* deux fichiers pour le même numéro : le plus récent gagne */ if (!HIDDEN_SRC.has(iss.source) && !(old && old.m > iss.m)) byKey.set(iss.key, iss); return iss; } return null; }
 function setFxState(state, msg) { FX.state = state; FX.msg = msg; const el = document.getElementById("fxnote"); if (el) el.outerHTML = fxNoteHTML(); }
 function fxNoteHTML() {
   if (!FX.msg) return `<div id="fxnote"></div>`;
   const cls = FX.state === "ok" ? "ok" : FX.state === "wait" ? "wait" : FX.state === "err" ? "err" : "";
   return `<div class="favnote" id="fxnote"><span class="dotsync ${cls}"></span><span>${esc(FX.msg)}</span></div>`;
 }
-/* Supprimer = mettre la fiche .md à la corbeille de Drive ; le skill base-de-connaissance pourra la recréer */
-const trashed = new Set(); /* fiches supprimées pendant la session : une synchro en cours ne doit pas les remettre */
-async function delFiche(key) {
+/* Supprimer = ne plus afficher la fiche, sur tous les appareils (marche hors ligne) ; le fichier reste dans Drive */
+function delFiche(key) {
   const iss = byKey.get(key); if (!iss || !iss.fid) return;
-  if (!confirm(`Supprimer « ${issueLabel(iss)} » ?\n\nLa fiche part dans la corbeille de Drive (récupérable 30 jours). Tu pourras la réimporter plus tard.`)) return;
-  let mcp;
-  try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch (e) { mcp = null; }
-  if (!mcp) { alert("Connecte-toi à Google (bouton en haut) pour supprimer une fiche."); return; }
-  try { await mcp.callTool(GD, "trash_file", { fileId: iss.fid }); }
-  catch (e) { alert(/403/.test(String(e && e.message)) ? "Google refuse la suppression : reconnecte-toi à Google pour accorder le droit d'écriture sur Drive." : "La suppression n'a pas marché (" + (e && e.message || "erreur") + "). Réessaie plus tard."); return; }
-  byKey.delete(key); trashed.add(iss.fid);
-  dropFiches([iss.fid]);
-  /* Si la fiche est réimportée, ses articles réapparaissent même s'ils étaient masqués */
+  if (!confirm(`Supprimer « ${issueLabel(iss)} » de la liseuse ?\n\nLe fichier reste dans Drive. Tu peux la rétablir dans Suivi, ou la réimporter.`)) return;
+  const k = delKey(iss);
+  S.status[k] = "supprime"; SU.t[k] = Date.now(); SU.q.add(k);
+  /* Si la fiche revient, ses articles réapparaissent même s'ils étaient masqués */
   iss.articles.forEach(a => { if (S.status[a.id] === "masque") delete S.status[a.id]; }); saveStatus();
   if (lastRead && lastRead.key === key) { lastRead = null; try { localStorage.removeItem(LR); } catch (e) {} }
   rebuild();
@@ -1748,29 +1751,28 @@ async function runSync(force) {
       files = files.concat(findKey(r, "files") || []);
       token = findKey(r, "nextPageToken") || "";
     } while (token && ++pages < 60);
-    files = [...new Map(files.filter(f => f && f.id && !trashed.has(f.id) && /\.md$/i.test(f.title || "")).map(f => [f.id, f])).values()];
+    files = [...new Map(files.filter(f => f && f.id && /\.md$/i.test(f.title || "")).map(f => [f.id, f])).values()];
     if (!files.length && Object.keys(FC).length) throw new Error("liste Drive vide");
     const since = new Date(Date.now() - 31 * 864e5).toISOString().slice(0, 10);
     const recent = f => ((/\d{4}-\d{2}-\d{2}/.exec(f.title) || [""])[0]) >= since;
     const todo = files.filter(f => force === "all" || (force === "month" && recent(f)) || !FC[f.id] || FC[f.id].m !== f.modifiedTime);
     let done = 0, changed = false, bad = 0, fail = 0, lastDraw = 0;
     const total = todo.length;
-    for (const f of files) if (FC[f.id] && FC[f.id].m === f.modifiedTime) ingest(FC[f.id].t, f.title, f.id);
+    for (const f of files) if (FC[f.id] && FC[f.id].m === f.modifiedTime) ingest(FC[f.id].t, f.title, f.id, FC[f.id].m);
     const worker = async () => {
       while (todo.length) {
         const f = todo.shift();
         try {
           const r = await mcp.callTool(GD, "read_file_content", { fileId: f.id });
           const t = findKey(r, "fileContent");
-          if (trashed.has(f.id)) { /* supprimée entre-temps */ }
-          else if (typeof t === "string" && t && ingest(t, f.title, f.id)) { changed = true; await saveFiche(f.id, f.modifiedTime, t); } else bad++;
+          if (typeof t === "string" && t && ingest(t, f.title, f.id, f.modifiedTime)) { changed = true; await saveFiche(f.id, f.modifiedTime, t); } else bad++;
         } catch (e) { fail++; }
         done++; setSync(`Synchro ${done}/${total}`); setFxState("wait", `Chargement des fiches Drive : ${done} sur ${done + todo.length}…`);
         if (changed && done - lastDraw >= 15 && parseHash().view !== "issue") { lastDraw = done; rebuild(); render(false); }
       }
     };
     await Promise.all([worker(), worker(), worker()]);
-    const alive = new Set(files.map(f => f.id).filter(id => !trashed.has(id)));
+    const alive = new Set(files.map(f => f.id));
     /* Fiches retirées de Drive depuis la dernière fois (seulement si la liste est complète) */
     if (!token) await dropFiches(Object.keys(FC).filter(id => !alive.has(id)));
     if (!token) for (const [k, iss] of byKey) if (iss.fid && !alive.has(iss.fid)) { byKey.delete(k); changed = true; }
@@ -1791,7 +1793,7 @@ async function boot() {
     const mds = await Promise.all(list.map(e => fetch(e.file).then(r => r.ok ? r.text() : "").then(t => ({ t, e }))));
     for (const { t, e } of mds) if (t) ingest(t, e.file);
     await loadFiches();
-    for (const [id, v] of Object.entries(FC)) ingest(v.t, "", id);
+    for (const [id, v] of Object.entries(FC)) ingest(v.t, "", id, v.m);
     rebuild();
     render(true);
   } catch (err) {

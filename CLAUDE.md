@@ -16,20 +16,21 @@ La même liseuse existe aussi comme Artifact sur claude.ai. Cette version PWA r�
 
 ## Règles
 
-- **Interface du pont** : `index.html` n'appelle Google qu'à travers `mcp.callTool("Google Sheets" | "Google Drive", tool, input)`, avec les mêmes noms et formes d'entrée/sortie que les connecteurs Claude (`get_values`, `append_values`, `update_values`, `update_spreadsheet`, `search_files`, `read_file_content`, `trash_file`). Ne pas appeler `fetch` vers Google directement depuis `index.html` : ajouter plutôt un outil dans `google.js` pour garder l'appli compatible avec la version Artifact.
+- **Interface du pont** : `index.html` n'appelle Google qu'à travers `mcp.callTool("Google Sheets" | "Google Drive", tool, input)`, avec les mêmes noms et formes d'entrée/sortie que les connecteurs Claude (`get_values`, `append_values`, `update_values`, `update_spreadsheet`, `search_files`, `read_file_content`). Ne pas appeler `fetch` vers Google directement depuis `index.html` : ajouter plutôt un outil dans `google.js` pour garder l'appli compatible avec la version Artifact.
 - **Pas de build, pas de dépendances npm**. Pas de framework. Tout doit marcher en ouvrant les fichiers servis statiquement.
 - **Stockage local** : chaque accès à `localStorage`/`sessionStorage` est dans un `try/catch`. Les clés sont préfixées `liseuse-` et versionnées (`-v1`) ; changer de format = nouvelle version de clé.
 - **Fiches hors ligne** : IndexedDB `liseuse`, table `fiches` (`id, m, t`) ; `localStorage` ne sert que de secours. Les modifications non envoyées (favoris, films, suivi) restent en file d'attente locale.
+- **Sécurité** : CSP posée par `google.js` (`lockPage`) : ni script intégré ajouté après coup, ni `onclick=`. Texte libre écrit dans la Sheet : passer par `txt()`. Aucun prénom ni donnée perso dans le code.
 - **Service worker** : si un fichier est ajouté ou renommé, l'ajouter à `SHELL` dans `sw.js` et incrémenter `V` (`liseuse-vN`).
 - **Données perso** : aucun contenu des abonnements dans le dépôt (il est public). Les identifiants `SHEET_ID` et `FICHES_FOLDER` dans `index.html` peuvent y rester.
-- **Droits Google** : `spreadsheets` (lecture/écriture) et `drive` (lecture + mise à la corbeille des fiches, outil `trash_file`). Ne jamais élargir les scopes sans le demander.
+- **Droits Google** : `spreadsheets` (lecture/écriture) et `drive.readonly` ; un jeton plus large est refusé et révoqué. Ne jamais élargir les scopes sans le demander.
 - Textes de l'interface, commentaires et docs en **français**, tutoiement.
 - Cible principale : Safari iOS en mode standalone (écran d'accueil). Tester aussi à 375 px de large.
 
 ## Google Sheet
 
 - Onglet `Favoris` (A:I, `sheetId` 2) : `key, src, num, date, title, theme, link, added, note`.
-- Onglet `Suivi` (A:C) : `id, statut, modifie` (lu / alire / masque, vide = retiré), créé par l'appli. Ids et dates écrits avec une apostrophe (sinon `58-1` devient une date) ; pour un même id, la date la plus récente gagne.
+- Onglet `Suivi` (A:C) : `id, statut, modifie` (lu / alire / masque, vide = retiré ; `fiche:<clé>` + supprime = fiche cachée, le fichier reste dans Drive), créé par l'appli. Ids et dates écrits avec une apostrophe (sinon `58-1` devient une date) ; pour un même id, la date la plus récente gagne.
 - Onglet `Films` (A:R) : colonnes `CCOL` dans `index.html` ; l'appli n'écrit que O:Q (`answer`, `fav`, `avis`).
 
 ## Tester en local

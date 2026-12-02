@@ -4,8 +4,8 @@
 (() => {
   "use strict";
   const CFG = window.LISEUSE_CONFIG || {};
-  /* drive (et non drive.readonly) : nécessaire pour mettre une fiche à la corbeille depuis l'appli */
-  const SCOPES = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive";
+  const SCOPES = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly";
+  const TOO_WIDE = "https://www.googleapis.com/auth/drive";
   const KT = "liseuse-google-token", KC = "liseuse-google-connected", KS = "liseuse-oauth-state", KR = "liseuse-oauth-route", KSIL = "liseuse-oauth-silent", KN = "liseuse-google-nom-v1";
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
   const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (e) {} } };
@@ -13,12 +13,21 @@
   const redirectUri = () => location.origin + location.pathname;
   let lastError = "";
 
-  /* Un jeton obtenu avec d'anciens droits (sans « drive ») ne compte pas : il faut se reconnecter une fois */
-  const hasScopes = sc => !!sc && SCOPES.split(" ").every(x => sc.split(" ").includes(x));
+  /* Un jeton aux droits insuffisants ou trop larges ne compte pas : il faut se reconnecter une fois */
+  const hasScopes = sc => !!sc && SCOPES.split(" ").every(x => sc.split(" ").includes(x)) && !sc.split(" ").includes(TOO_WIDE);
   function readToken() { try { const t = JSON.parse(ls.get(KT) || "null"); return t && t.token && t.exp > Date.now() + 60000 && hasScopes(t.scope) ? t : null; } catch (e) { return null; } }
   const token = () => (readToken() || {}).token || null;
 
   /* Retour de Google : le jeton arrive dans le # de l'adresse. On le range puis on restaure la page d'avant. */
+  (function dropWideToken() {
+    /* Ancien jeton avec accès complet à Drive : on rend cet accès à Google */
+    try {
+      const t = JSON.parse(ls.get(KT) || "null");
+      if (!t || !t.token || !(t.scope || "").split(" ").includes(TOO_WIDE)) return;
+      ls.del(KT);
+      if (t.exp > Date.now()) { ls.del(KC); lastError = "L'accès à Drive passe en lecture seule : reconnecte-toi à Google."; fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(t.token), { method: "POST", keepalive: true }).catch(() => {}); }
+    } catch (e) {}
+  })();
   (function handleRedirect() {
     const h = location.hash.slice(1);
     if (!/(^|&)(access_token|error)=/.test(h)) return;
@@ -37,9 +46,9 @@
 
   function signIn(silent) {
     if (!configured()) { alertBox("Il manque l'ID client Google dans config.js (voir LISEZMOI.md)."); return; }
-    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, "0")).join("");
     ss.set(KS, state); ss.set(KR, location.hash);
-    const q = new URLSearchParams({ client_id: CFG.GOOGLE_CLIENT_ID, redirect_uri: redirectUri(), response_type: "token", scope: SCOPES, include_granted_scopes: "true", state });
+    const q = new URLSearchParams({ client_id: CFG.GOOGLE_CLIENT_ID, redirect_uri: redirectUri(), response_type: "token", scope: SCOPES, state });
     if (silent) q.set("prompt", "none");
     location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + q);
   }
@@ -89,8 +98,7 @@
           ? await api(`${DR}/${i.fileId}/export?mimeType=text/markdown`, { raw: true }).catch(() => api(`${DR}/${i.fileId}/export?mimeType=text/plain`, { raw: true }))
           : await api(`${DR}/${i.fileId}?alt=media&supportsAllDrives=true`, { raw: true });
         return { fileContent: text };
-      },
-      trash_file: i => api(`${DR}/${i.fileId}?supportsAllDrives=true&fields=id,trashed`, { method: "PATCH", body: JSON.stringify({ trashed: true }) })
+      }
     }
   };
   const mcp = { callTool: (server, tool, input) => { const f = tools[server] && tools[server][tool]; return f ? f(input || {}) : Promise.reject(new Error("outil inconnu : " + server + " / " + tool)); } };
@@ -131,7 +139,15 @@
     if (!n) { n = document.createElement("div"); n.id = "gmsg"; n.setAttribute("role", "status"); document.body.append(n); }
     n.textContent = msg; n.hidden = false; clearTimeout(n._t); n._t = setTimeout(() => { n.hidden = true; }, 6000);
   }
+  /* Politique de sécurité : posée une fois les scripts de la page exécutés, donc plus aucun script intégré ensuite
+     (version PWA seulement ; l'Artifact a la sienne). Nouvelle adresse Google appelée = l'ajouter à connect-src. */
+  function lockPage() {
+    const m = document.createElement("meta"); m.httpEquiv = "Content-Security-Policy";
+    m.content = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://www.googleapis.com https://sheets.googleapis.com https://oauth2.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'";
+    document.head.append(m);
+  }
   document.addEventListener("DOMContentLoaded", () => {
+    lockPage();
     const wrap = document.querySelector(".top .wrap"); if (!wrap) return;
     const box = document.createElement("div"); box.id = "gbox";
     box.innerHTML = `<button id="gauth" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="gmenu"><span></span>${CHEV}</button>
