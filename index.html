@@ -1094,7 +1094,7 @@ function readerChrome(iss, part, inner, a) {
   ${inner}
   <nav class="actbar" id="actbar" aria-label="Actions sur l'article"${a ? ` data-status="${a.id}"` : ""}>
     <a class="abtn" href="${nv.prev}" aria-label="Article précédent" data-swipe="prev">${IC_PREV}</a>
-    ${a ? `<button class="st lu" data-st="lu" aria-pressed="${S.status[a.id] === "lu"}"><span class="off">Marquer lu</span><span class="on">${IC.check}Lu</span></button>
+    ${a ? `<button class="st lu" data-st="lu" data-go="${esc(nv.next)}" aria-pressed="${S.status[a.id] === "lu"}"><span class="off">Marquer lu</span><span class="on">${IC.check}Lu</span></button>
     <button class="st abtn" data-fav="${esc(a.id)}" aria-pressed="${isFav(a)}" aria-label="Favori">${IC.star}</button>
     <button class="st abtn" data-st="alire" aria-pressed="${S.status[a.id] === "alire"}" aria-label="À lire plus tard">${IC.mark}</button>` : `<span class="sp"></span>`}
     <a class="anext" href="${nv.next}" data-swipe="next">${nv.last ? (one ? "Retour" : "Sommaire") : "Suivant"}${IC_NEXT}</a>
@@ -1601,7 +1601,10 @@ document.addEventListener("click", e => {
   const ud = e.target.closest("[data-undo]"); if (ud) { undoHide(); return; }
   const fv = e.target.closest("[data-fav]"); if (fv) { const a = S.arts.find(x => x.id === fv.dataset.fav); if (a) toggleFav(a); return; }
   if (e.target.closest("[data-favsync]")) { pullFav().catch(() => setFavState("err", "Google Sheets n'a pas répondu. Tes favoris restent sur cet appareil.")); return; }
-  const st = e.target.closest(".st"); if (st) { setStatus(st.closest("[data-status]").dataset.status, st.dataset.st); return; }
+  const st = e.target.closest(".st"); if (st) { const id = st.closest("[data-status]").dataset.status; setStatus(id, st.dataset.st);
+    /* « Lu » coché dans la lecture : on passe à l'article suivant (le temps de voir le bouton passer au vert) */
+    if (st.dataset.go && S.status[id] === "lu") { const go = st.dataset.go; setTimeout(() => { if (location.hash !== go && document.body.classList.contains("reading")) location.hash = go; }, 350); }
+    return; }
   const sb = e.target.closest("[data-src]"); if (sb) { S.src = sb.dataset.src; render(false); return; }
   const tc = e.target.closest(".tchip"); if (tc) { S.theme = S.theme === tc.dataset.theme ? "" : tc.dataset.theme;
     document.querySelectorAll(".tchip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.theme === S.theme)));
