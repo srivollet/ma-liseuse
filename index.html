@@ -105,21 +105,6 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -.015em; margin: 0; }
 .cchips .tchip::before { display: none; }
 .clbl { font-family: var(--f-mono); font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); min-width: 88px; }
 .films { display: grid; gap: 8px; }
-.dayfilms { display: grid; gap: 16px; max-width: 760px; }
-.dcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
-.dtop { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.dcard h2 { font-family: var(--f-read); font-size: 22px; margin: 0; line-height: 1.2; }
-.dcard h2 span { color: var(--ink-3); font-weight: 400; }
-.dage { font-size: 13.5px; font-weight: 700; }
-.dsyn { margin: 0; font-family: var(--f-read); font-size: 17px; line-height: 1.5; }
-.drates { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; align-items: baseline; }
-.dlinks { display: flex; flex-wrap: wrap; gap: 8px; }
-.dlinks a { font-size: 13px; color: var(--accent); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
-.dgrp { border: 0; margin: 0; padding: 0; min-width: 0; }
-.dgrp legend { font-family: var(--f-mono); font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); padding: 0; margin-bottom: 6px; }
-.dopts { display: flex; flex-wrap: wrap; gap: 8px; }
-.dopt { flex: 1 1 calc(50% - 8px); min-height: 46px; border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 10px 12px; font-size: 15px; cursor: pointer; }
-.dopt[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
 .davis { width: 100%; min-height: 64px; font: inherit; font-size: 15px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--bg); color: var(--ink); resize: vertical; }
 .film { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 .film.o { border-color: var(--accent); }
@@ -1265,7 +1250,7 @@ function viewSuivi() {
 
 /* ---------- Cinéma : Google Sheet « Index lecture », onglet Films ---------- */
 const LCINE = "liseuse-films-v1";
-const CN = { rows: [], loaded: false, state: "", msg: "", tab: "jour", genre: "", dir: "", age: "", kid: "", q: "", open: new Set(), busy: false };
+const CN = { rows: [], loaded: false, state: "", msg: "", tab: "tout", genre: "", dir: "", age: "", kid: "", q: "", open: new Set(), busy: false };
 const CCOL = ["id", "title", "year", "director", "actors", "genre", "duration", "age", "synopsis", "notePresse", "noteSpectateurs", "streaming", "allocine", "proposedOn", "answer", "fav", "avis", "kids"];
 const ANS = { vu5: ["5", "Adoré"], vu4: ["4", "Aimé"], vu3: ["3", "Mitigé"], vu2: ["2", "Bof"], vu1: ["1", "Pas aimé"], pas_tente: ["", "Pas vu, ça me tente"], pas_bof: ["", "Pas vu, sans intérêt"], "": ["", "À noter"] };
 const SEEN = ["vu5", "vu4", "vu3", "vu2", "vu1"];
@@ -1367,28 +1352,9 @@ function filmCard(f) {
       ${fKids(f).length ? `<p><b>Pour</b> ${esc(fKids(f).join(", "))}</p>` : ""}
       <div class="frate"><span>Ma note</span>${[1, 2, 3, 4, 5].map(n => `<button class="s${n}" data-fans="vu${n}" aria-pressed="${f.answer === "vu" + n}">${n}</button>`).join("")}
         <button data-fans="pas_tente" aria-pressed="${f.answer === "pas_tente"}">Ça me tente</button><button data-fans="pas_bof" aria-pressed="${f.answer === "pas_bof"}">Bof</button></div>
+      <textarea class="davis" data-favis placeholder="Un avis ? (facultatif)" aria-label="Avis facultatif sur ${esc(f.title)}">${esc(f.avis)}</textarea>
     </div>` : ""}
   </div>`;
-}
-const VU_OPTS = [["vu5", "Vu · adoré (5)"], ["vu4", "Vu · aimé (4)"], ["vu3", "Vu · mitigé (3)"], ["vu2", "Vu · bof (2)"], ["vu1", "Vu · pas aimé (1)"]];
-const PAS_OPTS = [["pas_tente", "Pas vu · ça me tente"], ["pas_bof", "Pas vu · bof"]];
-function dayCard(f) {
-  const al = /^https:\/\//.test(f.allocine) ? f.allocine : "https://www.allocine.fr/rechercher/?q=" + encodeURIComponent(f.title);
-  const img = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(`${f.title} ${f.year} affiche film`);
-  const rates = [f.noteSpectateurs ? `<span><b>${esc(f.noteSpectateurs.replace(".", ","))}/5</b> spectateurs</span>` : "", f.notePresse ? `<span><b>${esc(f.notePresse.replace(".", ","))}/5</b> presse</span>` : ""].filter(Boolean).join("");
-  const grp = (label, opts) => `<fieldset class="dgrp"><legend>${label}</legend><div class="dopts">${opts.map(([v, t]) => `<button class="dopt" data-fans="${v}" aria-pressed="${f.answer === v}">${t}</button>`).join("")}</div></fieldset>`;
-  return `<section class="dcard" data-fid="${esc(f.id)}">
-    <div class="dtop"><h2>${esc(f.title)} <span>(${esc(f.year)})</span></h2><button class="fico fav" data-ffav aria-pressed="${f.fav}" aria-label="Favori" title="Favori">${f.fav ? "★" : "☆"}</button></div>
-    <div class="fmeta">${esc([f.director, f.genre, f.duration].filter(Boolean).join(" · "))}</div>
-    ${f.actors ? `<div class="fmeta">Avec ${esc(f.actors)}</div>` : ""}
-    ${f.age ? `<div class="dage">Âge : ${esc(f.age)}</div>` : ""}
-    ${f.synopsis ? `<p class="dsyn">${esc(f.synopsis)}</p>` : ""}
-    ${rates ? `<div class="drates">${rates}<span class="muted">Allociné</span></div>` : ""}
-    ${f.streaming ? `<div class="fstream">${esc(f.streaming)}</div>` : ""}
-    <div class="dlinks"><a href="${esc(img)}" target="_blank" rel="noopener">Voir l'affiche</a><a href="${esc(ytUrl(f))}" target="_blank" rel="noopener">Bande-annonce YouTube</a><a href="${esc(al)}" target="_blank" rel="noopener">Fiche Allociné</a></div>
-    ${grp("Je l'ai vu", VU_OPTS)}${grp("Je ne l'ai pas vu", PAS_OPTS)}
-    <textarea class="davis" data-favis placeholder="Un avis ? (facultatif)" aria-label="Avis facultatif sur ${esc(f.title)}">${esc(f.avis)}</textarea>
-  </section>`;
 }
 const avisTimers = {};
 function viewCinema() {
@@ -1401,16 +1367,8 @@ function drawCine() {
   const box = document.getElementById("cinebody"); if (!box) return;
   if (!CN.loaded) { box.innerHTML = `<div class="loading">Chargement des films…</div>`; return; }
   const all = CN.rows;
-  const lastDay = all.reduce((m, f) => f.proposedOn > m ? f.proposedOn : m, "");
-  const counts = { jour: all.filter(f => f.proposedOn === lastDay).length, vus: all.filter(f => SEEN.includes(f.answer)).length, pas: all.filter(f => !SEEN.includes(f.answer)).length, fav: all.filter(f => f.fav).length, tout: all.length };
-  const tabs = [["jour", "Du jour"], ["vus", "Vus et notés"], ["pas", "À découvrir"], ["fav", "★ Favoris"], ["tout", "Tout"]];
-  if (CN.tab === "jour" && !CN.q) {
-    const day = all.filter(f => f.proposedOn === lastDay);
-    box.innerHTML = `<div class="srcbar">${tabs.map(([k, t]) => `<button class="tchip" data-ctab="${k}" aria-pressed="${CN.tab === k}">${t} <b>${counts[k]}</b></button>`).join("")}</div>`
-      + (lastDay ? `<p class="muted" style="margin:0 0 14px">Films proposés le ${esc(dayFr(lastDay, { weekday: "long", day: "numeric", month: "long" }))}. Un tap par film, l'avis est facultatif.</p>` : "")
-      + (day.length ? `<div class="dayfilms">${day.map(dayCard).join("")}</div>` : `<div class="empty">Aucun film pour l'instant. Reviens demain.</div>`);
-    return;
-  }
+  const counts = { vus: all.filter(f => SEEN.includes(f.answer)).length, pas: all.filter(f => !SEEN.includes(f.answer)).length, fav: all.filter(f => f.fav).length, tout: all.length };
+  const tabs = [["vus", "Vus et notés"], ["pas", "À découvrir"], ["fav", "★ Favoris"], ["tout", "Tout"]];
   const keys = CN.q ? [...SEEN, "", "pas_tente", "pas_bof"] : tabKeys();
   const pool = all.filter(f => keys.includes(f.answer || "") && fMatch(f) && (CN.q || CN.tab !== "fav" || f.fav));
   const cnt = (fn) => { const c = {}; pool.forEach(f => [].concat(fn(f)).forEach(x => { c[x] = (c[x] || 0) + 1; })); return c; };
@@ -1451,7 +1409,7 @@ function parseHash() {
   let m;
   if ((m = h.match(/^n([a-z]*\d+)(?:-(\d+|breves))?$/))) return { view: "issue", key: m[1], part: m[2] || "" };
   if ((m = h.match(/^theme-([a-z0-9-]+)$/))) return { view: "themes", theme: m[1] };
-  if (h === "cinema-jour") { CN.tab = "jour"; return { view: "cinema" }; }
+  if (h === "cinema-jour") return { view: "cinema" }; /* ancienne adresse de la vue du jour */
   if (["themes", "mots", "suivi", "favoris", "cinema"].includes(h)) return { view: h };
   return { view: "bibliotheque" };
 }
