@@ -444,7 +444,7 @@ body.reading main { padding-top: 0; }
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#bibliotheque"><span class="eps">ε</span>Ma liseuse <small>Epsiloon · Brief.me</small></a>
+    <a class="brand" href="#bibliotheque"><span class="eps">ε</span>Ma liseuse</a>
     <nav class="tabs" aria-label="Sections">
       <a class="tab" href="#bibliotheque" data-tab="bibliotheque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><path d="M17.5 5.5l3 14"/></svg>Numéros</a>
       <a class="tab" href="#themes" data-tab="themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/></svg>Thèmes</a>
@@ -483,7 +483,7 @@ const THEMES = [
   ["Sciences", "sciences", "--t-sci"], ["Tech & numérique", "tech-numerique", "--t-tech"],
   ["Culture", "culture", "--t-cult"], ["Société", "societe", "--t-soc"]
 ];
-/* Anciens thèmes Epsiloon → thème commun (l'ancien thème devient le sous-thème) */
+/* Anciens thèmes d'une source → thème commun (l'ancien thème devient le sous-thème) */
 const LEGACY = {
   "physique": "Sciences", "espace": "Sciences", "astronomie": "Sciences", "astrophysique": "Sciences", "maths": "Sciences", "mathematiques": "Sciences",
   "biologie": "Sciences", "neurosciences/psycho": "Sciences", "neurosciences": "Sciences", "psychologie": "Sciences", "psycho": "Sciences", "cerveau": "Sciences",
@@ -511,7 +511,7 @@ const artKey = (src, num, title) => `${slugId(src)}-${num}-${slugId(title).slice
 const DAILY = new Set(["Brief.me"]);
 function dayFr(iso, opts) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); if (!m) return ""; return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("fr-FR", opts); }
 const dayShort = iso => dayFr(iso, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-/* Libellé d'une édition : le jour pour Brief.me, le numéro pour les autres */
+/* Libellé d'une édition : le jour pour une source quotidienne, le numéro pour les autres */
 const srcLabel = (src, num, iso) => DAILY.has(src) && dayShort(iso) ? `${src} · ${dayShort(iso)}` : `${src} n°${num}`;
 const issueLabel = iss => srcLabel(iss.source, iss.num, iss.dateISO);
 const themeVar = name => { const t = themeInfo(name); return t ? `var(${t[2]})` : "var(--ink-3)"; };
@@ -1010,7 +1010,7 @@ const WEEKS_FIRST = 2, WEEKS_MORE = 4;
 const OFF_FEED = new Set(["Epsiloon"]);
 function viewLibrary() {
   const list = S.issues.filter(i => (S.src ? i.source === S.src : !OFF_FEED.has(i.source)) && !allHidden(i) && (!topActive() || topCount(i)));
-  /* Source mensuelle filtrée (Epsiloon) : groupes par mois ; sinon par semaine */
+  /* Source mensuelle filtrée : groupes par mois ; sinon par semaine */
   const monthly = OFF_FEED.has(S.src);
   const keyOf = iss => monthly ? (iss.dateISO || "").slice(0, 7) : weekOf(iss.dateISO);
   const labelOf = k => monthly ? (k ? capFirst(new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })) : "Plus ancien") : weekLabel(k);

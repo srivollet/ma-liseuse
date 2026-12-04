@@ -1,7 +1,7 @@
 {
   "name": "Ma liseuse",
   "short_name": "Liseuse",
-  "description": "Epsiloon, Brief.me et Cinéma, dans une seule liseuse.",
+  "description": "Tes lectures et tes films, dans une seule liseuse.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

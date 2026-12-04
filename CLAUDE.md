@@ -1,6 +1,6 @@
 # Ma liseuse — PWA
 
-Appli web installable (iPhone) qui affiche les fiches Epsiloon, Brief.me et Cinéma rangées dans Google Drive, avec les favoris et les notes de films dans une Google Sheet. Hébergée sur GitHub Pages (`main`, racine), sans build ni dépendances : HTML/JS/CSS vanilla.
+Appli web installable (iPhone) qui affiche les fiches de lecture (une par numéro ou édition, plusieurs sources) et une base de films, rangées dans Google Drive, avec les favoris et les notes de films dans une Google Sheet. Hébergée sur GitHub Pages (`main`, racine), sans build ni dépendances : HTML/JS/CSS vanilla.
 
 La même liseuse existe aussi comme Artifact sur claude.ai. Cette version PWA réutilise le même `index.html` : `google.js` remplace les connecteurs de Claude.
 
