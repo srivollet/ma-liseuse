@@ -971,7 +971,8 @@ function issueRow(iss) {
   const p = issueProgress(iss), one = single(iss), done = p.n > 0 && p.lu === p.n;
   const d = iss.dateISO ? capFirst(dayFr(iss.dateISO, { weekday: "short", day: "numeric", month: "short" })) : `n°${iss.num}`;
   const srcl = `<span class="srcl ${SRC_CLS[iss.source] || ""}">${esc(iss.source)}</span>`;
-  const badge = isNew(iss) ? `<span class="new">Nouveau</span>` : one ? "" : ringSVG(p.lu, p.n);
+  /* Fiche à un seul article (Face à Face) : pas d'anneau, mais la coche une fois lue */
+  const badge = isNew(iss) ? `<span class="new">Nouveau</span>` : one ? (done ? ringSVG(p.lu, p.n) : "") : ringSVG(p.lu, p.n);
   let title, line2;
   if (one) {
     const a = iss.articles[0], guest = iss.month || a.title, cover = iss.cover || a.title;
