@@ -12,7 +12,7 @@ La même liseuse existe aussi comme Artifact sur claude.ai. Cette version PWA r�
 - `sw.js` : service worker, réseau d'abord pour les fichiers de l'appli, cache en secours ; les appels Google ne passent jamais par le cache.
 - `issues.json`, `glossaire.json` : données statiques (liste de numéros, glossaire `{term, aliases?, def}`).
 - `manifest.webmanifest`, `icons/` : installation PWA.
-- `LISEZMOI.md` : guide de mise en place pour l'utilisateur (GitHub Pages, Google Cloud, iPhone).
+- `README.md` : présentation et guide de mise en place (GitHub Pages, Google Cloud, iPhone).
 
 ## Règles
 

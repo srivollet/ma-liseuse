@@ -45,7 +45,7 @@
   })();
 
   function signIn(silent) {
-    if (!configured()) { alertBox("Il manque l'ID client Google dans config.js (voir LISEZMOI.md)."); return; }
+    if (!configured()) { alertBox("Il manque l'ID client Google dans config.js (voir README.md)."); return; }
     const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, "0")).join("");
     ss.set(KS, state); ss.set(KR, location.hash);
     const q = new URLSearchParams({ client_id: CFG.GOOGLE_CLIENT_ID, redirect_uri: redirectUri(), response_type: "token", scope: SCOPES, state });
