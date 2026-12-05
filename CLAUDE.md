@@ -30,7 +30,7 @@ La même liseuse existe aussi comme Artifact sur claude.ai. Cette version PWA r�
 ## Google Sheet
 
 - Onglet `Favoris` (A:I, `sheetId` 2) : `key, src, num, date, title, theme, link, added, note`.
-- Onglet `Suivi` (A:C) : `id, statut, modifie` (lu / alire / masque, vide = retiré ; `fiche:<clé>` + supprime = fiche cachée, le fichier reste dans Drive), créé par l'appli. Ids et dates écrits avec une apostrophe (sinon `58-1` devient une date) ; pour un même id, la date la plus récente gagne.
+- Onglet `Suivi` (A:C) : `id, statut, modifie` (lu / alire, vide = retiré ; `masque` = ancien « Pas intéressé », ignoré ; `fiche:<clé>` + supprime = fiche cachée, le fichier reste dans Drive), créé par l'appli. Ids et dates écrits avec une apostrophe (sinon `58-1` devient une date) ; pour un même id, la date la plus récente gagne.
 - Onglet `Films` (A:R) : colonnes `CCOL` dans `index.html` ; l'appli n'écrit que O:Q (`answer`, `fav`, `avis`).
 
 ## Tester en local

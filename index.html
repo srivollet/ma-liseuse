@@ -324,18 +324,9 @@ mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding
 .rows { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .row-i { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; text-decoration: none; }
 .rows > * + * { border-top: 1px solid var(--line); }
-/* Ligne avec bouton « Pas intéressé » (fiches à un seul article) */
-.row-w { display: flex; align-items: center; }
-.row-w .row-i { flex: 1; min-width: 0; padding-right: 4px; }
-.xbtn { flex: none; width: 40px; height: 40px; margin-right: 6px; display: grid; place-items: center; border: 0; border-radius: 20px; background: transparent; color: var(--ink-3); cursor: pointer; }
-.xbtn:hover { background: var(--bg); color: var(--ink); }
-.xbtn svg { width: 19px; height: 19px; }
-.rbtn[data-hide] svg, .rbtn[data-del] svg { width: 21px; height: 21px; }
+.rbtn[data-del] svg { width: 21px; height: 21px; }
 .toc li { display: flex; align-items: center; }
 .toc li > a { flex: 1; min-width: 0; }
-.toc li .xbtn { margin-right: 0; }
-.undo { position: fixed; z-index: 45; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); padding: 10px 10px 10px 16px; border-radius: 12px; background: var(--ink); color: var(--surface); box-shadow: var(--shadow); font-size: 14px; }
-.undo button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 6px; }
 .hidlist { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .hidlist > div { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
 .hidlist > div + div { border-top: 1px solid var(--line); }
@@ -357,7 +348,7 @@ mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding
 .srcl::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .srcl.eps::before { background: var(--cover-ink); box-shadow: 0 0 0 1px var(--ink-3); }
 .srcl.bm::before { background: #c2410c; }
-.row-i.done, .row-w.done .row-i { opacity: .5; }
+.row-i.done { opacity: .5; }
 .row-i .rt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .row-i .rt strong { font-family: var(--f-read); font-size: 17px; font-weight: 500; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-i .rt span { font-size: 13px; color: var(--ink-3); }
@@ -366,6 +357,7 @@ mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding
 .ring circle { fill: none; stroke-width: 3; }
 .ring .bgc { stroke: var(--line); }
 .ring .fg { stroke: var(--ok); stroke-linecap: round; }
+.ring.ok path { fill: none; stroke: var(--ok); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .more { display: block; margin: 14px auto 0; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; font-weight: 600; font-size: 15px; color: var(--accent); cursor: pointer; }
 
 /* ---------- Page d'un numéro ---------- */
@@ -473,7 +465,6 @@ body.reading main { padding-top: 0; }
 </div>
 <div class="tocsheet" id="tocsheet" role="dialog" aria-label="Sommaire" hidden></div>
 <div class="tocsheet aasheet" id="aasheet" role="dialog" aria-labelledby="aatitle" hidden></div>
-<div class="undo" id="undo" role="status" hidden></div>
 
 <script src="config.js"></script>
 <script src="google.js"></script>
@@ -696,7 +687,7 @@ function linkTerms(root) {
 
 /* ---------- Suivi lu / à lire (compte claude.ai si dispo, sinon ce navigateur) ---------- */
 const LS = "epsiloon-suivi-v1";
-const STATUTS = new Set(["lu", "alire", "masque", "supprime"]); /* seules valeurs acceptées, d'où qu'elles viennent */
+const STATUTS = new Set(["lu", "alire", "masque", "supprime"]); /* seules valeurs acceptées, d'où qu'elles viennent ; "masque" (ancien « Pas intéressé ») est lu mais n'a plus d'effet */
 const cleanSt = o => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => STATUTS.has(v)));
 try { S.status = cleanSt(JSON.parse(localStorage.getItem(LS) || "{}")); } catch (e) { S.status = {}; }
 let remote = null, chain = Promise.resolve(), syncMsg = "Suivi enregistré dans ce navigateur.";
@@ -896,12 +887,9 @@ const scoreOf = a => a && (SC.map.get(a.key) || SC.map.get(canonId(artKey(a.src,
 const isTop = a => { const v = scoreOf(a); return !!v && v.s >= SC.seuil; };
 /* Filtre actif seulement si les scores sont là ; sinon on montre tout et on le signale */
 const topActive = () => topOn && SC.loaded;
-/* « Pas intéressé » : statut "masque" dans le suivi ; l'article disparaît des listes */
-const isHidden = a => S.status[a.id] === "masque";
-const passes = a => !isHidden(a) && (!topActive() || isTop(a));
+const passes = a => !topActive() || isTop(a);
 const artsOf = iss => iss.articles.filter(passes);
-const topCount = iss => iss.articles.filter(a => isTop(a) && !isHidden(a)).length;
-const allHidden = iss => !iss.breves.length && iss.articles.every(isHidden);
+const topCount = iss => iss.articles.filter(isTop).length;
 /* Fiche à un seul article (Face à Face) : on ouvre directement l'article, sans sommaire */
 const single = iss => iss.articles.length === 1 && !iss.breves.length;
 const issHref = iss => single(iss) ? `#n${iss.key}-1` : `#n${iss.key}`;
@@ -942,7 +930,6 @@ const IC = {
   search: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>',
   sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 00-14.3-4L3 10M3 4v6h6M4 13a8 8 0 0014.3 4L21 14M21 20v-6h-6"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
-  hide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A9.9 9.9 0 0112 5c5 0 8.5 4.2 9.6 6.2a1.6 1.6 0 010 1.6 15.6 15.6 0 01-2.7 3.4M6.6 6.6C4.6 7.9 3.2 9.8 2.4 11.2a1.6 1.6 0 000 1.6C3.5 14.8 7 19 12 19a9.6 9.6 0 005.4-1.6"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/><path d="M3 3l18 18"/></svg>',
   list: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4.5h12M3 9h12M3 13.5h8"/></svg>'
 };
 
@@ -974,7 +961,8 @@ function weekLabel(wk) {
   if (diff === 7) return "Semaine dernière";
   return "Semaine du " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
 }
-const ringSVG = (lu, n) => { const p = n ? Math.round(100 * lu / n) : 0; return `<svg class="ring" viewBox="0 0 24 24" role="img" aria-label="${lu} lu${lu > 1 ? "s" : ""} sur ${n}"><circle class="bgc" cx="12" cy="12" r="9"/>${p ? `<circle class="fg" cx="12" cy="12" r="9" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 12 12)"/>` : ""}</svg>`; };
+/* Numéro fini : petite coche verte à la place de l'anneau plein */
+const ringSVG = (lu, n) => { if (n && lu >= n) return `<svg class="ring ok" viewBox="0 0 24 24" role="img" aria-label="Tout lu"><path d="M6 12.5l4 4 8-9"/></svg>`; const p = n ? Math.round(100 * lu / n) : 0; return `<svg class="ring" viewBox="0 0 24 24" role="img" aria-label="${lu} lu${lu > 1 ? "s" : ""} sur ${n}"><circle class="bgc" cx="12" cy="12" r="9"/>${p ? `<circle class="fg" cx="12" cy="12" r="9" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 12 12)"/>` : ""}</svg>`; };
 const luMeta = p => p.lu === 0 ? "" : p.lu === p.n ? " · tout lu" : ` · ${p.lu} lu${p.lu > 1 ? "s" : ""}`;
 /* Ligne du fil : ligne 1 = date + titre (invité, une ou couverture) ; ligne 2 = source + synthèse ou compteurs */
 const SRC_CLS = { "Epsiloon": "eps", "Brief.me": "bm" };
@@ -995,7 +983,7 @@ function issueRow(iss) {
     line2 = (DAILY.has(iss.source) ? "" : `n°${iss.num} · `) + `${topActive() ? "" : `${iss.articles.length} articles`}${tc ? `${topActive() ? "" : " · "}<b class="p4u">${tc} pour toi</b>` : ""}${luMeta(p)}`;
   }
   const row = `<a class="row-i one${done ? " done" : ""}" href="${issHref(iss)}"><span class="rt"><strong><span class="rdate">${esc(d)}</span>${esc(title)}</strong><span class="syn">${srcl}${line2}</span></span>${badge}</a>`;
-  return one ? `<div class="row-w${done ? " done" : ""}">${row}${hideBtn(iss.articles[0])}</div>` : row;
+  return row;
 }
 function resumeHTML() {
   if (!lastRead) return "";
@@ -1015,7 +1003,7 @@ const WEEKS_FIRST = 2, WEEKS_MORE = 4;
 /* Sources absentes du fil « Tout » (mensuel) : on les retrouve avec leur bouton de filtre */
 const OFF_FEED = new Set(["Epsiloon"]);
 function viewLibrary() {
-  const list = S.issues.filter(i => (S.src ? i.source === S.src : !OFF_FEED.has(i.source)) && !allHidden(i) && (!topActive() || topCount(i)));
+  const list = S.issues.filter(i => (S.src ? i.source === S.src : !OFF_FEED.has(i.source)) && (!topActive() || topCount(i)));
   /* Source mensuelle filtrée : groupes par mois ; sinon par semaine */
   const monthly = OFF_FEED.has(S.src);
   const keyOf = iss => monthly ? (iss.dateISO || "").slice(0, 7) : weekOf(iss.dateISO);
@@ -1032,10 +1020,9 @@ function viewLibrary() {
 }
 
 /* ---------- Page d'un numéro : couverture + sommaire ---------- */
-const hideBtn = a => `<button class="xbtn" data-hide="${esc(a.id)}" aria-label="Pas intéressé : masquer « ${esc(a.title)} »">${IC.hide}</button>`;
 function tocHTML(iss, cur) {
   const l = iss.articles.filter(a => passes(a) || String(cur) === String(a.idx));
-  return `<ul class="toc">${l.length ? "" : `<li class="empty">Aucun article à ${SC.seuil} % ou plus dans ce numéro.</li>`}${l.map(a => `<li><a href="#n${iss.key}-${a.idx}" data-toc="${a.id}"${String(cur) === String(a.idx) ? ' class="on"' : ""}><span class="dot ${S.status[a.id] || ""}" data-dot="${a.id}"></span><span><small>${esc(a.rubrique)}${scorePill(a)}</small>${esc(a.title)}</span></a>${String(cur) === String(a.idx) ? "" : hideBtn(a)}</li>`).join("")}
+  return `<ul class="toc">${l.length ? "" : `<li class="empty">Aucun article à ${SC.seuil} % ou plus dans ce numéro.</li>`}${l.map(a => `<li><a href="#n${iss.key}-${a.idx}" data-toc="${a.id}"${String(cur) === String(a.idx) ? ' class="on"' : ""}><span class="dot ${S.status[a.id] || ""}" data-dot="${a.id}"></span><span><small>${esc(a.rubrique)}${scorePill(a)}</small>${esc(a.title)}</span></a></li>`).join("")}
     ${iss.breves.length ? `<li><a href="#n${iss.key}-breves" data-toc="${iss.key}-breves"${cur === "breves" ? ' class="on"' : ""}><span></span><span><small>En bref</small>Brèves et rubriques</span></a></li>` : ""}</ul>`;
 }
 function viewIssue(iss) {
@@ -1059,7 +1046,6 @@ function viewIssue(iss) {
   ${topToggle()}
   <h2 class="shelf-h">Sommaire</h2>
   <div class="toc-box">${tocHTML(iss)}</div>
-  ${(n => n ? `<p class="note">${n} article${n > 1 ? "s" : ""} masqué${n > 1 ? "s" : ""} (« Pas intéressé »). Tu peux les rétablir dans <a href="#suivi">Suivi</a>.</p>` : "")(iss.articles.filter(isHidden).length)}
   ${iss.fid ? `<button class="delfiche" data-del="${esc(iss.key)}">Supprimer ce numéro</button>` : ""}</div>`;
 }
 
@@ -1077,7 +1063,6 @@ function readerChrome(iss, part, inner, a) {
   const nv = navLinks(iss, part);
   const one = single(iss);
   return `<div class="rbar" id="rbar"><a class="rback" href="${issHome(iss)}" aria-label="${one ? "Retour aux numéros" : "Retour au sommaire du numéro"}">${IC_PREV}<span>${esc(issueLabel(iss))}</span></a><span class="sp"></span>
-    ${a ? `<button class="rbtn" data-hide="${esc(a.id)}" data-go="${esc(nv.next)}" aria-label="Pas intéressé : masquer cet article" title="Pas intéressé">${IC.hide}</button>` : ""}
     ${one && iss.fid ? `<button class="rbtn" data-del="${esc(iss.key)}" aria-label="Supprimer cette fiche" title="Supprimer">${IC.trash}</button>` : ""}
     <button class="rbtn aa" id="openaa" aria-label="Réglages de lecture" aria-haspopup="dialog">Aa</button>
     ${one ? "" : `<button class="rbtn" id="opentoc" aria-label="Sommaire du numéro" aria-haspopup="dialog">${IC.list}</button>`}</div>
@@ -1252,12 +1237,10 @@ function viewSuivi() {
   ${alire.length ? `<div class="cards">${alire.map(a => acard(a)).join("")}</div>` : `<div class="empty">Rien de côté pour l'instant. Touche le marque-page en bas d'un article pour le garder ici.</div>`}
   <h2 class="group-title" style="--tc:var(--ok)">Lus <span>${lus.length}</span></h2>
   ${lus.length ? `<div class="cards">${lus.map(a => acard(a)).join("")}</div>` : `<div class="empty">Aucun article marqué lu.</div>`}
-  ${(h => h.length ? `<h2 class="group-title">Masqués <span>${h.length}</span></h2>
-  <div class="hidlist">${h.map(a => `<div><a href="#n${a.issue}-${a.idx}"><small>${esc(srcLabel(a.src, a.num, a.dateISO))}</small>${esc(a.title)}</a><button data-unhide="${esc(a.id)}">Rétablir</button></div>`).join("")}</div>` : "")(S.arts.filter(isHidden))}
   ${(d => d.length ? `<h2 class="group-title">Fiches supprimées <span>${d.length}</span></h2>
   <div class="hidlist">${d.map(i => `<div><span class="t"><small>${esc(issueLabel(i))}</small>${esc(i.cover || issueLabel(i))}</span><button data-undel="${esc(i.key)}">Rétablir</button></div>`).join("")}</div>` : "")([...byKey.values()].filter(isDeleted))}
   <h2 class="group-title">Par numéro</h2>
-  <div class="cards">${S.issues.filter(iss => !allHidden(iss)).map(iss => `<a class="acard" href="#n${iss.key}"><div class="eyebrow"><span class="rub">${esc(issueLabel(iss))}</span><span>${esc(iss.month)}</span></div><h3>${esc(iss.cover)}</h3>${progressHTML(iss)}</a>`).join("")}</div>`;
+  <div class="cards">${S.issues.map(iss => `<a class="acard" href="#n${iss.key}"><div class="eyebrow"><span class="rub">${esc(issueLabel(iss))}</span><span>${esc(iss.month)}</span></div><h3>${esc(iss.cover)}</h3>${progressHTML(iss)}</a>`).join("")}</div>`;
 }
 
 /* ---------- Cinéma : Google Sheet « Index lecture », onglet Films ---------- */
@@ -1498,23 +1481,6 @@ function refreshStatusUI() {
   S.issues.forEach(iss => document.querySelectorAll(`[data-prog="${iss.key}"]`).forEach(p => { p.outerHTML = progressHTML(iss); }));
 }
 
-/* ---------- « Pas intéressé » : masquer un article, avec annulation ---------- */
-let undoState = null, undoTimer = 0;
-const undoEl = document.getElementById("undo");
-function hideArt(id, go) {
-  undoState = { id, prev: S.status[id], hash: location.hash };
-  S.status[id] = "masque"; saveStatus();
-  undoEl.innerHTML = `<span>Article masqué</span><button data-undo>Annuler</button>`; undoEl.hidden = false;
-  clearTimeout(undoTimer); undoTimer = setTimeout(() => { undoEl.hidden = true; undoState = null; }, 5000);
-  if (go && go !== location.hash) location.hash = go; else render(false);
-}
-function undoHide() {
-  const u = undoState; undoEl.hidden = true; clearTimeout(undoTimer); undoState = null; if (!u) return;
-  if (u.prev) S.status[u.id] = u.prev; else delete S.status[u.id];
-  saveStatus();
-  if (u.hash !== location.hash) location.hash = u.hash; else render(false);
-}
-
 /* ---------- Carte de définition ---------- */
 const card = document.getElementById("defcard"), bg = document.getElementById("sheetbg"), tocsheet = document.getElementById("tocsheet"), aasheet = document.getElementById("aasheet");
 let cardFor = null;
@@ -1564,12 +1530,9 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-top]")) { topOn = !topOn; try { localStorage.setItem(LTOP, topOn ? "1" : "0"); } catch (err) {} render(false); return; }
   const mo = e.target.closest("[data-more]"); if (mo) { if (mo.dataset.more === "weeks") S.weeks = (S.weeks || WEEKS_FIRST) + WEEKS_MORE; else S.more[mo.dataset.more] = true; render(false); return; }
   if (e.target.closest("#tocsheet a")) { closeToc(); }
-  const hd = e.target.closest("[data-hide]"); if (hd) { e.preventDefault(); hideArt(hd.dataset.hide, hd.dataset.go); return; }
   const sy = e.target.closest("[data-sync]"); if (sy) { syncAll(sy.dataset.sync === "full"); return; }
   const dl = e.target.closest("[data-del]"); if (dl) { e.preventDefault(); delFiche(dl.dataset.del); return; }
   const ur = e.target.closest("[data-undel]"); if (ur) { delete S.status["fiche:" + ur.dataset.undel]; saveStatus(); rebuild(); render(false); return; }
-  const uh = e.target.closest("[data-unhide]"); if (uh) { delete S.status[uh.dataset.unhide]; saveStatus(); render(false); return; }
-  const ud = e.target.closest("[data-undo]"); if (ud) { undoHide(); return; }
   const fv = e.target.closest("[data-fav]"); if (fv) { const a = S.arts.find(x => x.id === fv.dataset.fav); if (a) toggleFav(a); return; }
   if (e.target.closest("[data-favsync]")) { pullFav().catch(() => setFavState("err", "Google Sheets n'a pas répondu. Tes favoris restent sur cet appareil.")); return; }
   const st = e.target.closest(".st"); if (st) { const id = st.closest("[data-status]").dataset.status; setStatus(id, st.dataset.st);
@@ -1674,8 +1637,7 @@ function delFiche(key) {
   if (!confirm(`Supprimer « ${issueLabel(iss)} » de la liseuse ?\n\nLe fichier reste dans Drive. Tu peux la rétablir dans Suivi, ou la réimporter.`)) return;
   const k = delKey(iss);
   S.status[k] = "supprime"; SU.t[k] = Date.now(); SU.q.add(k);
-  /* Si la fiche revient, ses articles réapparaissent même s'ils étaient masqués */
-  iss.articles.forEach(a => { if (S.status[a.id] === "masque") delete S.status[a.id]; }); saveStatus();
+  saveStatus();
   if (lastRead && lastRead.key === key) { lastRead = null; try { localStorage.removeItem(LR); } catch (e) {} }
   rebuild();
   if (location.hash === "#bibliotheque") render(false); else location.hash = "#bibliotheque";
