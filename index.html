@@ -1482,13 +1482,13 @@ function onReadScroll() {
 }
 /* Pastille du titre : nombre d'articles pas encore lus (suit le filtre « Pour toi ») ; aussi sur l'icône si le système le permet */
 const unread = src => S.arts.filter(a => passes(a) && S.status[a.id] !== "lu" && (!src || srcFam(a.src) === src)).length;
-const nluFmt = n => n > 99 ? "99+" : String(n);
-/* Pastille d'un bouton de source (« » = toutes) */
-const nluHTML = src => { const n = unread(src); return `<span class="nlu" data-nlu="${esc(src)}"${n ? "" : " hidden"}>${nluFmt(n)}</span>`; };
+const nluFmt = n => String(Math.min(n, 99)); /* boutons de source : 99 au plus ; le titre garde le compte exact */
+/* Pastille d'un bouton de source (aucune sur « Tout ») */
+const nluHTML = src => { if (!src) return ""; const n = unread(src); return `<span class="nlu" data-nlu="${esc(src)}"${n ? "" : " hidden"}>${nluFmt(n)}</span>`; };
 function updUnread() {
   document.querySelectorAll("[data-nlu]").forEach(b => { const k = unread(b.dataset.nlu); b.hidden = !k; b.textContent = nluFmt(k); });
   const n = unread(""), el = document.getElementById("nlu");
-  if (el) { el.hidden = !n; el.textContent = nluFmt(n); el.setAttribute("aria-label", `${n} article${n > 1 ? "s" : ""} pas lu${n > 1 ? "s" : ""}`); }
+  if (el) { el.hidden = !n; el.textContent = String(n); el.setAttribute("aria-label", `${n} article${n > 1 ? "s" : ""} pas lu${n > 1 ? "s" : ""}`); }
   try { if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
 }
 function refreshStatusUI() {
