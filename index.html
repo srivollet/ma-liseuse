@@ -67,6 +67,7 @@ button { font: inherit; color: inherit; }
 .brand .eps { font-family: var(--f-mono); color: var(--accent); font-size: 15px; }
 .brand small { font-weight: 500; color: var(--ink-3); font-size: 13px; }
 .nlu { align-self: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--surface); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.seg .nlu, .srcbar .nlu { flex: none; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; }
 .tabs { display: flex; gap: 4px; margin-left: auto; }
 .tab { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; text-decoration: none; color: var(--ink-2); font-weight: 600; font-size: 14px; }
 .tab:hover { background: var(--bg); color: var(--ink); }
@@ -320,8 +321,9 @@ mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding
 .resume .progress { margin: 0; }
 .resume .btn, .btn-main { align-self: flex-start; padding: 11px 18px; border-radius: 999px; background: var(--accent); color: var(--surface); font-weight: 700; font-size: 15px; text-decoration: none; }
 .seg { display: flex; gap: 4px; padding: 4px; margin: 0 0 4px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
-.seg button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: transparent; font-weight: 600; font-size: 15px; color: var(--ink-2); cursor: pointer; }
+.seg button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 1; min-width: 0; min-height: 40px; border: 0; border-radius: 9px; background: transparent; font-weight: 600; font-size: 15px; color: var(--ink-2); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(21, 32, 43, .15); }
+@media (max-width: 480px) { .seg button { flex: 1 1 auto; padding: 0 6px; gap: 4px; font-size: 14px; } }
 .shelf-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 17px; font-weight: 700; margin: 22px 0 8px; }
 .shelf-h span { font-size: 13px; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
 .rows { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
@@ -639,7 +641,7 @@ function parseBreves(lines) {
 /* ---------- État ---------- */
 const S = { issues: [], arts: [], gloss: new Map(), termRx: [], status: {}, theme: "", q: "", src: "", more: {} };
 const inSrc = x => !S.src || srcFam(x) === S.src;
-const srcBar = () => `<div class="srcbar">${["", ...SOURCES].map(x => `<button class="tchip" data-src="${esc(x)}" aria-pressed="${S.src === x}">${x ? esc(x) : "Toutes les sources"}</button>`).join("")}</div>`;
+const srcBar = () => `<div class="srcbar">${["", ...SOURCES].map(x => `<button class="tchip" data-src="${esc(x)}" aria-pressed="${S.src === x}">${x ? esc(x) : "Toutes les sources"}${nluHTML(x)}</button>`).join("")}</div>`;
 
 /* ---------- Glossaire ---------- */
 function addTerm(term, def, src, general, aliases) {
@@ -1004,7 +1006,7 @@ function resumeHTML() {
     ${progressHTML(iss)}
     <span class="btn">Continuer la lecture</span></a>`;
 }
-const segBar = () => `<div class="seg" role="group" aria-label="Source">${["", ...SOURCES].map(x => `<button data-src="${esc(x)}" aria-pressed="${S.src === x}">${x ? esc(x) : "Tout"}</button>`).join("")}</div>`;
+const segBar = () => `<div class="seg" role="group" aria-label="Source">${["", ...SOURCES].map(x => `<button data-src="${esc(x)}" aria-pressed="${S.src === x}">${x ? esc(x) : "Tout"}${nluHTML(x)}</button>`).join("")}</div>`;
 /* Accueil : un seul fil, toutes sources, du plus récent au plus ancien, groupé par semaine */
 const WEEKS_FIRST = 2, WEEKS_MORE = 4;
 /* Sources absentes du fil « Tout » (mensuel) : on les retrouve avec leur bouton de filtre */
@@ -1479,9 +1481,14 @@ function onReadScroll() {
   lastY = y; readProgress();
 }
 /* Pastille du titre : nombre d'articles pas encore lus (suit le filtre « Pour toi ») ; aussi sur l'icône si le système le permet */
+const unread = src => S.arts.filter(a => passes(a) && S.status[a.id] !== "lu" && (!src || srcFam(a.src) === src)).length;
+const nluFmt = n => n > 999 ? "999+" : String(n);
+/* Pastille d'un bouton de source (« » = toutes) */
+const nluHTML = src => { const n = unread(src); return `<span class="nlu" data-nlu="${esc(src)}"${n ? "" : " hidden"}>${nluFmt(n)}</span>`; };
 function updUnread() {
-  const n = S.arts.filter(a => passes(a) && S.status[a.id] !== "lu").length, el = document.getElementById("nlu");
-  if (el) { el.hidden = !n; el.textContent = n > 999 ? "999+" : String(n); el.setAttribute("aria-label", `${n} article${n > 1 ? "s" : ""} pas lu${n > 1 ? "s" : ""}`); }
+  document.querySelectorAll("[data-nlu]").forEach(b => { const k = unread(b.dataset.nlu); b.hidden = !k; b.textContent = nluFmt(k); });
+  const n = unread(""), el = document.getElementById("nlu");
+  if (el) { el.hidden = !n; el.textContent = nluFmt(n); el.setAttribute("aria-label", `${n} article${n > 1 ? "s" : ""} pas lu${n > 1 ? "s" : ""}`); }
   try { if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
 }
 function refreshStatusUI() {
