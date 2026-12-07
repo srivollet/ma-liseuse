@@ -201,7 +201,9 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -.015em; margin: 0; }
 .clair[open] summary .chev { transform: rotate(180deg); }
 .clair .in { padding: 0 18px 16px; }
 .clair .in p { font-family: var(--f-read); font-size: calc(var(--read-size) - 1px); line-height: var(--read-lh); margin: 0; }
-.lexique { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); display: grid; gap: 8px; }
+.clair.top { margin: 14px 0 22px; padding: 12px 0 0; }
+.clair.top .lbl { padding: 0 18px 6px; font-weight: 700; font-size: 14px; color: var(--accent); }
+.lexique { margin: 0; display: grid; gap: 8px; }
 .lexique div { font-size: 14.5px; line-height: 1.45; }
 .lexique dt { display: inline; font-weight: 700; }
 .lexique dd { display: inline; margin: 0; color: var(--ink-2); }
@@ -1083,11 +1085,11 @@ function viewArticle(iss, a) {
       <h1 class="art-title">${esc(a.title)}</h1>
       ${scoreOf(a) ? `<p class="why">${scorePill(a)}${scoreOf(a).w ? `<span>${esc(scoreOf(a).w)}</span>` : ""}</p>` : ""}
       <div class="meta">${themeChip(a)}${a.author ? `<span>par ${esc(a.author)}</span>` : ""}${a.pages ? `<span>${esc(a.pages)}</span>` : ""}</div>
+      ${a.clair ? `<aside class="clair top" aria-label="En clair"><div class="lbl">En clair</div><div class="in" data-terms><p>${fmt(a.clair)}</p></div></aside>` : ""}
       <div class="prose" data-terms>${a.blocks.map(b => b.type === "ul" ? `<ul>${b.items.map(i => `<li>${fmt(i)}</li>`).join("")}</ul>` : `<p>${fmt(b.text)}</p>`).join("")}</div>
       ${a.researchers ? `<p class="researchers">Chercheurs cités : ${esc(a.researchers)}</p>` : ""}
-      ${a.clair || a.lexique.length ? `<details class="clair"><summary>En clair${IC.chev}</summary><div class="in" data-terms>
-        ${a.clair ? `<p>${fmt(a.clair)}</p>` : ""}
-        ${a.lexique.length ? `<dl class="lexique">${a.lexique.map(x => `<div><dt>${esc(x.term)}</dt><dd>${esc(x.def)}</dd></div>`).join("")}</dl>` : ""}
+      ${a.lexique.length ? `<details class="clair"><summary>Lexique${IC.chev}</summary><div class="in">
+        <dl class="lexique">${a.lexique.map(x => `<div><dt>${esc(x.term)}</dt><dd>${esc(x.def)}</dd></div>`).join("")}</dl>
       </div></details>` : ""}
     </div><div id="endmark"></div></article>`;
   return readerChrome(iss, a.idx, inner, a);
