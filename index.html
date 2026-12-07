@@ -66,6 +66,7 @@ button { font: inherit; color: inherit; }
 .brand { display: flex; align-items: baseline; gap: 8px; text-decoration: none; font-weight: 700; font-size: 18px; letter-spacing: -.01em; white-space: nowrap; }
 .brand .eps { font-family: var(--f-mono); color: var(--accent); font-size: 15px; }
 .brand small { font-weight: 500; color: var(--ink-3); font-size: 13px; }
+.nlu { align-self: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--surface); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
 .tabs { display: flex; gap: 4px; margin-left: auto; }
 .tab { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; text-decoration: none; color: var(--ink-2); font-weight: 600; font-size: 14px; }
 .tab:hover { background: var(--bg); color: var(--ink); }
@@ -443,7 +444,7 @@ body.reading main { padding-top: 0; }
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#bibliotheque"><span class="eps">ε</span>Ma liseuse</a>
+    <a class="brand" href="#bibliotheque"><span class="eps">ε</span>Ma liseuse<span class="nlu" id="nlu" hidden></span></a>
     <nav class="tabs" aria-label="Sections">
       <a class="tab" href="#bibliotheque" data-tab="bibliotheque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><path d="M17.5 5.5l3 14"/></svg>Numéros</a>
       <a class="tab" href="#themes" data-tab="themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/></svg>Thèmes</a>
@@ -1416,7 +1417,7 @@ function parseHash() {
 }
 function setReading(on) { document.body.classList.toggle("reading", on); if (!on) document.body.classList.remove("chrome-off"); }
 function render(scroll = true) {
-  const r = parseHash(); closeCard(); closeToc(); closeAa();
+  const r = parseHash(); closeCard(); closeToc(); closeAa(); updUnread();
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-current", t.dataset.tab === (r.view === "issue" ? "bibliotheque" : r.view) ? "page" : "false"));
   if (spy) { spy.disconnect(); spy = null; }
   if (r.view === "issue") {
@@ -1477,7 +1478,14 @@ function onReadScroll() {
   else if (y < lastY - 6 || y < 60 || nearEnd) document.body.classList.remove("chrome-off");
   lastY = y; readProgress();
 }
+/* Pastille du titre : nombre d'articles pas encore lus (suit le filtre « Pour toi ») ; aussi sur l'icône si le système le permet */
+function updUnread() {
+  const n = S.arts.filter(a => passes(a) && S.status[a.id] !== "lu").length, el = document.getElementById("nlu");
+  if (el) { el.hidden = !n; el.textContent = n > 999 ? "999+" : String(n); el.setAttribute("aria-label", `${n} article${n > 1 ? "s" : ""} pas lu${n > 1 ? "s" : ""}`); }
+  try { if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
+}
 function refreshStatusUI() {
+  updUnread();
   document.querySelectorAll("[data-status]").forEach(box => {
     const st = S.status[box.dataset.status];
     box.querySelectorAll(".st").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.st === st)));
