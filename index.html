@@ -517,7 +517,9 @@ const DAILY = new Set(["Brief.me"]);
 function dayFr(iso, opts) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); if (!m) return ""; return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("fr-FR", opts); }
 const dayShort = iso => dayFr(iso, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 /* Libellé d'une édition : le jour pour une source quotidienne, le numéro pour les autres */
-const srcLabel = (src, num, iso) => DAILY.has(src) && dayShort(iso) ? `${src} · ${dayShort(iso)}` : `${src} n°${num}`;
+/* Nom affiché d'une source (les clés et la Sheet gardent le nom de la fiche) : « Face à Face » → RMC */
+const srcName = src => /^face a face/.test(norm(src || "")) ? "RMC" : src;
+const srcLabel = (src, num, iso) => DAILY.has(src) && dayShort(iso) ? `${srcName(src)} · ${dayShort(iso)}` : `${srcName(src)} n°${num}`;
 const issueLabel = iss => srcLabel(iss.source, iss.num, iss.dateISO);
 const themeVar = name => { const t = themeInfo(name); return t ? `var(${t[2]})` : "var(--ink-3)"; };
 const themeSlug = name => { const t = themeInfo(name); return t ? t[1] : norm(name).replace(/[^a-z0-9]+/g, "-"); };
@@ -641,7 +643,7 @@ function parseBreves(lines) {
 /* ---------- État ---------- */
 const S = { issues: [], arts: [], gloss: new Map(), termRx: [], status: {}, theme: "", q: "", src: "", more: {} };
 const inSrc = x => !S.src || srcFam(x) === S.src;
-const srcBar = () => `<div class="srcbar">${["", ...SOURCES].map(x => `<button class="tchip" data-src="${esc(x)}" aria-pressed="${S.src === x}">${x ? esc(x) : "Toutes les sources"}${nluHTML(x)}</button>`).join("")}</div>`;
+const srcBar = () => `<div class="srcbar">${["", ...SOURCES].map(x => `<button class="tchip" data-src="${esc(x)}" aria-pressed="${S.src === x}">${x ? esc(srcName(x)) : "Toutes les sources"}${nluHTML(x)}</button>`).join("")}</div>`;
 
 /* ---------- Glossaire ---------- */
 function addTerm(term, def, src, general, aliases) {
@@ -978,7 +980,7 @@ const capFirst = x => x.charAt(0).toUpperCase() + x.slice(1);
 function issueRow(iss) {
   const p = issueProgress(iss), one = single(iss), done = p.n > 0 && p.lu === p.n;
   const d = iss.dateISO ? capFirst(dayFr(iss.dateISO, { weekday: "short", day: "numeric", month: "short" })) : `n°${iss.num}`;
-  const srcl = `<span class="srcl ${SRC_CLS[srcFam(iss.source)] || ""}">${esc(iss.source)}</span>`;
+  const srcl = `<span class="srcl ${SRC_CLS[srcFam(iss.source)] || ""}">${esc(srcName(iss.source))}</span>`;
   /* Fiche à un seul article (Face à Face) : pas d'anneau, mais la coche une fois lue */
   const badge = isNew(iss) ? `<span class="new">Nouveau</span>` : one ? (done ? ringSVG(p.lu, p.n) : "") : ringSVG(p.lu, p.n);
   let title, line2;
@@ -1006,7 +1008,7 @@ function resumeHTML() {
     ${progressHTML(iss)}
     <span class="btn">Continuer la lecture</span></a>`;
 }
-const segBar = () => `<div class="seg" role="group" aria-label="Source">${["", ...SOURCES].map(x => `<button data-src="${esc(x)}" aria-pressed="${S.src === x}">${x ? esc(x) : "Tout"}${nluHTML(x)}</button>`).join("")}</div>`;
+const segBar = () => `<div class="seg" role="group" aria-label="Source">${["", ...SOURCES].map(x => `<button data-src="${esc(x)}" aria-pressed="${S.src === x}">${x ? esc(srcName(x)) : "Tout"}${nluHTML(x)}</button>`).join("")}</div>`;
 /* Accueil : un seul fil, toutes sources, du plus récent au plus ancien, groupé par semaine */
 const WEEKS_FIRST = 2, WEEKS_MORE = 4;
 /* Sources absentes du fil « Tout » (mensuel) : on les retrouve avec leur bouton de filtre */
@@ -1041,7 +1043,7 @@ function viewIssue(iss) {
   const tc = SC.loaded ? topCount(iss) : 0;
   return `<div class="lib"><a class="back" href="#bibliotheque">← Numéros</a>
   <div class="cover hero${srcFam(iss.source) === "Brief.me" ? " bm" : ""}">
-    <div class="c-top"><span>${esc(iss.source)}</span><span>${esc(iss.month)}</span></div>
+    <div class="c-top"><span>${esc(srcName(iss.source))}</span><span>${esc(iss.month)}</span></div>
     ${daily ? `<div class="c-num"><sup>${esc(dayFr(iss.dateISO, { weekday: "short" }))}</sup>${+iss.dateISO.slice(8)}</div>` : `<div class="c-num"><sup>n°</sup>${iss.num}</div>`}
     <div class="c-title">${esc(iss.cover)}</div>
     ${tc ? `<span class="c-top4u">${tc} pour toi</span>` : ""}
