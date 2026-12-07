@@ -493,6 +493,9 @@ const LEGACY = {
 const SOURCES = ["Epsiloon", "Brief.me"];
 const HIDDEN_SRC = new Set(["Ciné", "Cine", "Cinéma"]);
 const norm = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/* Famille d'une source : « Epsiloon hors-série » → Epsiloon, « Brief.me Panorama » → Brief.me (un seul filtre par famille) */
+const FAMILIES = ["Epsiloon", "Brief.me"];
+const srcFam = src => FAMILIES.find(f => norm(src || "").startsWith(norm(f))) || src || "";
 const themeInfo = name => THEMES.find(t => t[0] === name);
 function normTheme(raw) {
   if (!raw) return { theme: "", sub: "" };
@@ -532,7 +535,7 @@ function parseIssue(md, entry) {
   const ms = h1 && h1.match(/^#\s+(.+?)\s+n°/);
   if (ms) issue.source = ms[1].trim();
   if (!issue.source) issue.source = "Epsiloon";
-  if (!SOURCES.includes(issue.source) && !HIDDEN_SRC.has(issue.source)) SOURCES.push(issue.source);
+  if (!SOURCES.includes(srcFam(issue.source)) && !HIDDEN_SRC.has(issue.source)) SOURCES.push(srcFam(issue.source));
   issue.key = (issue.source === "Epsiloon" ? "" : issue.source === "Brief.me" ? "bm" : slugId(issue.source).replace(/-/g, "")) + issue.num;
   issue.dateISO = frDate(issue.date);
   const sections = []; let cur = null;
@@ -634,7 +637,7 @@ function parseBreves(lines) {
 
 /* ---------- État ---------- */
 const S = { issues: [], arts: [], gloss: new Map(), termRx: [], status: {}, theme: "", q: "", src: "", more: {} };
-const inSrc = x => !S.src || x === S.src;
+const inSrc = x => !S.src || srcFam(x) === S.src;
 const srcBar = () => `<div class="srcbar">${["", ...SOURCES].map(x => `<button class="tchip" data-src="${esc(x)}" aria-pressed="${S.src === x}">${x ? esc(x) : "Toutes les sources"}</button>`).join("")}</div>`;
 
 /* ---------- Glossaire ---------- */
@@ -972,7 +975,7 @@ const capFirst = x => x.charAt(0).toUpperCase() + x.slice(1);
 function issueRow(iss) {
   const p = issueProgress(iss), one = single(iss), done = p.n > 0 && p.lu === p.n;
   const d = iss.dateISO ? capFirst(dayFr(iss.dateISO, { weekday: "short", day: "numeric", month: "short" })) : `n°${iss.num}`;
-  const srcl = `<span class="srcl ${SRC_CLS[iss.source] || ""}">${esc(iss.source)}</span>`;
+  const srcl = `<span class="srcl ${SRC_CLS[srcFam(iss.source)] || ""}">${esc(iss.source)}</span>`;
   /* Fiche à un seul article (Face à Face) : pas d'anneau, mais la coche une fois lue */
   const badge = isNew(iss) ? `<span class="new">Nouveau</span>` : one ? (done ? ringSVG(p.lu, p.n) : "") : ringSVG(p.lu, p.n);
   let title, line2;
@@ -1006,7 +1009,7 @@ const WEEKS_FIRST = 2, WEEKS_MORE = 4;
 /* Sources absentes du fil « Tout » (mensuel) : on les retrouve avec leur bouton de filtre */
 const OFF_FEED = new Set(["Epsiloon"]);
 function viewLibrary() {
-  const list = S.issues.filter(i => (S.src ? i.source === S.src : !OFF_FEED.has(i.source)) && (!topActive() || topCount(i)));
+  const list = S.issues.filter(i => (S.src ? srcFam(i.source) === S.src : !OFF_FEED.has(srcFam(i.source))) && (!topActive() || topCount(i)));
   /* Source mensuelle filtrée : groupes par mois ; sinon par semaine */
   const monthly = OFF_FEED.has(S.src);
   const keyOf = iss => monthly ? (iss.dateISO || "").slice(0, 7) : weekOf(iss.dateISO);
@@ -1034,7 +1037,7 @@ function viewIssue(iss) {
   const started = artsOf(iss).some(a => S.status[a.id]);
   const tc = SC.loaded ? topCount(iss) : 0;
   return `<div class="lib"><a class="back" href="#bibliotheque">← Numéros</a>
-  <div class="cover hero${iss.source === "Brief.me" ? " bm" : ""}">
+  <div class="cover hero${srcFam(iss.source) === "Brief.me" ? " bm" : ""}">
     <div class="c-top"><span>${esc(iss.source)}</span><span>${esc(iss.month)}</span></div>
     ${daily ? `<div class="c-num"><sup>${esc(dayFr(iss.dateISO, { weekday: "short" }))}</sup>${+iss.dateISO.slice(8)}</div>` : `<div class="c-num"><sup>n°</sup>${iss.num}</div>`}
     <div class="c-title">${esc(iss.cover)}</div>
