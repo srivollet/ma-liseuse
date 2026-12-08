@@ -237,6 +237,11 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -.015em; margin: 0; }
 .acard h3 { font-family: var(--f-read); font-size: 19px; font-weight: 600; line-height: 1.2; }
 .acard p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.45; }
 .acard .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.acard.cand h3 a { color: inherit; text-decoration: none; }
+.acard.cand .ring { flex: none; width: 22px; height: 22px; }
+.cand-l { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.cand-l a { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-weight: 600; font-size: 13px; text-decoration: none; }
+.cand-l a:hover { border-color: var(--accent); color: var(--accent); }
 .pill { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 .pill.lu { background: var(--ok-soft); color: var(--ok); }
 .pill.alire { background: var(--term-soft); color: var(--term); }
@@ -450,7 +455,7 @@ body.reading main { padding-top: 0; }
     <nav class="tabs" aria-label="Sections">
       <a class="tab" href="#bibliotheque" data-tab="bibliotheque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><path d="M17.5 5.5l3 14"/></svg>Numéros</a>
       <a class="tab" href="#themes" data-tab="themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/></svg>Thèmes</a>
-      <a class="tab" href="#mots" data-tab="mots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V6a2 2 0 012-2h12v13H6a2 2 0 00-2 2zm0 0a2 2 0 002 2h12"/><path d="M9 9h5"/></svg>Mots</a>
+      <a class="tab" href="#candidats" data-tab="candidats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M9 9V5h6v4M10 14h4"/></svg>Candidats</a>
       <a class="tab" href="#favoris" data-tab="favoris"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Favoris</a>
       <a class="tab" href="#cinema" data-tab="cinema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/></svg>Cinéma</a>
       <a class="tab" href="#suivi" data-tab="suivi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Suivi</a>
@@ -495,6 +500,8 @@ const LEGACY = {
 };
 const SOURCES = ["Epsiloon", "Brief.me"];
 const HIDDEN_SRC = new Set(["Ciné", "Cine", "Cinéma"]);
+/* Fiches candidats de la présidentielle : vue Candidats, hors du fil, des filtres de source et des pastilles « pas lu » */
+const isCand = src => /^presidentielle/.test(norm(src || ""));
 const norm = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 /* Famille d'une source : « Epsiloon hors-série » → Epsiloon, « Brief.me Panorama » → Brief.me (un seul filtre par famille) */
 const FAMILIES = ["Epsiloon", "Brief.me"];
@@ -540,7 +547,7 @@ function parseIssue(md, entry) {
   const ms = h1 && h1.match(/^#\s+(.+?)\s+n°/);
   if (ms) issue.source = ms[1].trim();
   if (!issue.source) issue.source = "Epsiloon";
-  if (!SOURCES.includes(srcFam(issue.source)) && !HIDDEN_SRC.has(issue.source)) SOURCES.push(srcFam(issue.source));
+  if (!SOURCES.includes(srcFam(issue.source)) && !HIDDEN_SRC.has(issue.source) && !isCand(issue.source)) SOURCES.push(srcFam(issue.source));
   issue.key = (issue.source === "Epsiloon" ? "" : issue.source === "Brief.me" ? "bm" : slugId(issue.source).replace(/-/g, "")) + issue.num;
   issue.dateISO = frDate(issue.date);
   const sections = []; let cur = null;
@@ -1014,7 +1021,7 @@ const WEEKS_FIRST = 2, WEEKS_MORE = 4;
 /* Sources absentes du fil « Tout » (mensuel) : on les retrouve avec leur bouton de filtre */
 const OFF_FEED = new Set(["Epsiloon"]);
 function viewLibrary() {
-  const list = S.issues.filter(i => (S.src ? srcFam(i.source) === S.src : !OFF_FEED.has(srcFam(i.source))) && (!topActive() || topCount(i)));
+  const list = S.issues.filter(i => !isCand(i.source) && (S.src ? srcFam(i.source) === S.src : !OFF_FEED.has(srcFam(i.source))) && (!topActive() || topCount(i)));
   /* Source mensuelle filtrée : groupes par mois ; sinon par semaine */
   const monthly = OFF_FEED.has(S.src);
   const keyOf = iss => monthly ? (iss.dateISO || "").slice(0, 7) : weekOf(iss.dateISO);
@@ -1226,6 +1233,23 @@ function wordsList(all, f) {
     letters.map(L => `<h2 class="letter" id="lettre-${L}">${L}</h2><div class="gloss">${groups[L].map(glossItem).join("")}</div>`).join("");
 }
 
+/* ---------- Présidentielle 2027 : une fiche par candidat (n°00 = vue d'ensemble), ordre alphabétique ---------- */
+function candCard(iss) {
+  const p = issueProgress(iss);
+  const links = iss.articles.map(a => `<a href="#n${iss.key}-${a.idx}">${esc(a.rubrique || a.title)}</a>`).join("");
+  return `<div class="acard cand"><div class="row"><h3><a href="#n${iss.key}">${esc(iss.month)}</a></h3>${ringSVG(p.lu, p.n)}</div>
+    <p>${esc(iss.cover || "")}</p><div class="cand-l">${links}</div></div>`;
+}
+function viewCandidats() {
+  const list = S.issues.filter(i => isCand(i.source)).sort((a, b) => a.num - b.num);
+  const ov = list.find(i => i.num === 0), cands = list.filter(i => i.num !== 0);
+  const last = list.map(i => i.dateISO).filter(Boolean).sort().pop();
+  const head = `<div class="view-head"><div><h1>Présidentielle 2027</h1><p>Une fiche par candidat : synthèse, timeline, phrases chocs et programme, tirés des articles de ta base et remis à jour à chaque intégration. Ordre alphabétique, sans recommandation de vote.${last ? ` Mise à jour : ${esc(dayFr(last, { day: "numeric", month: "long", year: "numeric" }))}.` : ""}</p></div></div>`;
+  if (!list.length) return head + `<div class="empty">Les fiches candidats ne sont pas encore dans la liseuse. Elles arrivent avec la prochaine synchronisation.</div>`;
+  const over = ov ? `<h2 class="group-title">Vue d'ensemble</h2><div class="cards">${candCard(ov)}</div>` : "";
+  return head + over + `<h2 class="group-title">Candidats <span>${cands.length}</span></h2><div class="cards">${cands.map(candCard).join("")}</div>`;
+}
+
 function viewFavoris() {
   const favs = [...F.map.values()].filter(f => inSrc(f.src)).sort((a, b) => (b.added || "").localeCompare(a.added || ""));
   const byKey = new Map(S.arts.map(a => [a.key, a]));
@@ -1416,7 +1440,7 @@ function parseHash() {
   if ((m = h.match(/^n([a-z]*\d+)(?:-(\d+|breves))?$/))) return { view: "issue", key: m[1], part: m[2] || "" };
   if ((m = h.match(/^theme-([a-z0-9-]+)$/))) return { view: "themes", theme: m[1] };
   if (h === "cinema-jour") return { view: "cinema" }; /* ancienne adresse de la vue du jour */
-  if (["themes", "mots", "suivi", "favoris", "cinema"].includes(h)) return { view: h };
+  if (["themes", "mots", "candidats", "suivi", "favoris", "cinema"].includes(h)) return { view: h };
   return { view: "bibliotheque" };
 }
 function setReading(on) { document.body.classList.toggle("reading", on); if (!on) document.body.classList.remove("chrome-off"); }
@@ -1449,6 +1473,7 @@ function render(scroll = true) {
     if (r.theme) { const t = THEMES.find(x => x[1] === r.theme); S.theme = t ? t[0] : (S.arts.find(a => themeSlug(a.theme) === r.theme) || {}).theme || ""; }
     app.innerHTML = viewThemes();
   } else if (r.view === "mots") app.innerHTML = viewWords();
+  else if (r.view === "candidats") app.innerHTML = viewCandidats();
   else if (r.view === "suivi") app.innerHTML = viewSuivi();
   else if (r.view === "favoris") app.innerHTML = viewFavoris();
   else if (r.view === "cinema") { app.innerHTML = viewCinema(); drawCine(); }
@@ -1483,7 +1508,7 @@ function onReadScroll() {
   lastY = y; readProgress();
 }
 /* Pastille du titre : nombre d'articles pas encore lus (suit le filtre « Pour toi ») ; aussi sur l'icône si le système le permet */
-const unread = src => S.arts.filter(a => passes(a) && S.status[a.id] !== "lu" && (!src || srcFam(a.src) === src)).length;
+const unread = src => S.arts.filter(a => passes(a) && S.status[a.id] !== "lu" && !isCand(a.src) && (!src || srcFam(a.src) === src)).length;
 const nluFmt = n => String(Math.min(n, 99)); /* boutons de source : 99 au plus ; le titre garde le compte exact */
 /* Pastille d'un bouton de source (aucune sur « Tout ») */
 const nluHTML = src => { if (!src) return ""; const n = unread(src); return `<span class="nlu" data-nlu="${esc(src)}"${n ? "" : " hidden"}>${nluFmt(n)}</span>`; };
@@ -1647,7 +1672,7 @@ function rebuild() {
 }
 /* Google Drive renvoie le Markdown échappé (\\# , \\*\\* , \\[ …) : on retire ces barres obliques */
 const unescapeMd = t => String(t).replace(/\r/g, "").replace(/\\([\\`*_{}\[\]()#+\-.!>~|<])/g, "$1").replace(/[ \t]+$/gm, "");
-function ingest(md, file, fid, m) { const iss = md && parseIssue(unescapeMd(md), { file }); if (iss && iss.num && iss.articles.length) { iss.fid = fid || ""; iss.m = m || ""; const old = byKey.get(iss.key); /* deux fichiers pour le même numéro : le plus récent gagne */ if (!HIDDEN_SRC.has(iss.source) && !(old && old.m > iss.m)) byKey.set(iss.key, iss); return iss; } return null; }
+function ingest(md, file, fid, m) { const iss = md && parseIssue(unescapeMd(md), { file }); if (iss && (iss.num || isCand(iss.source)) && iss.articles.length) { iss.fid = fid || ""; iss.m = m || ""; const old = byKey.get(iss.key); /* deux fichiers pour le même numéro : le plus récent gagne */ if (!HIDDEN_SRC.has(iss.source) && !(old && old.m > iss.m)) byKey.set(iss.key, iss); return iss; } return null; }
 function setFxState(state, msg) { FX.state = state; FX.msg = msg; const el = document.getElementById("fxnote"); if (el) el.outerHTML = fxNoteHTML(); }
 function fxNoteHTML() {
   if (!FX.msg) return `<div id="fxnote"></div>`;

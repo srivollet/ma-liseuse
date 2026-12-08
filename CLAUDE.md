@@ -27,6 +27,10 @@ La même liseuse existe aussi comme Artifact sur claude.ai. Cette version PWA r�
 - Textes de l'interface, commentaires et docs en **français**, tutoiement.
 - Cible principale : Safari iOS en mode standalone (écran d'accueil). Tester aussi à 375 px de large.
 
+## Vue Candidats
+
+- Onglet `#candidats` (à la place de « Mots » dans la barre ; le glossaire reste à `#mots`) : fiches dont la source commence par « Présidentielle » (`isCand`), une par candidat, n°00 = vue d'ensemble. Ces fiches sont hors du fil, des filtres de source et des pastilles « pas lu ».
+
 ## Google Sheet
 
 - Onglet `Favoris` (A:I, `sheetId` 2) : `key, src, num, date, title, theme, link, added, note`.
