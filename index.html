@@ -206,6 +206,45 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -.015em; margin: 0; }
 .clair.top { margin: 14px 0 22px; padding: 12px 0 0; }
 .clair.top .lbl { padding: 0 18px 6px; font-weight: 700; font-size: 14px; color: var(--accent); }
 .lexique { margin: 0; display: grid; gap: 8px; }
+/* Fiches Medium : bloc « Challenge : notre organisation Engineering » */
+.chal { margin: 1.4em 0 .4em; padding: 12px 16px 6px; border-radius: 12px; background: color-mix(in srgb, var(--ok) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent); border-left-width: 4px; }
+.chal .lbl { font-weight: 700; font-size: 14px; color: var(--ok); }
+.chal ul { margin: .4em 0 0; }
+.chal li { font-size: calc(var(--read-size) - 1px); }
+.chal li::marker { color: var(--ok); }
+/* Synthèse Challenge organisation */
+.chcard { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; margin: 12px 0 6px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 14px; text-decoration: none; color: var(--ink); }
+.chcard:hover { border-color: var(--ok); }
+.chcard .r-top { font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
+.chcard .r-title { font-family: var(--f-read); font-size: 21px; font-weight: 600; line-height: 1.2; }
+.chcard .chsub { font-size: 14px; color: var(--ink-2); line-height: 1.4; }
+.chdoc .art-col { margin-top: 14px; }
+.chdoc .prose h2 { font-family: var(--f-read); font-size: clamp(22px, 3.2vw, 27px); font-weight: 600; line-height: 1.2; margin: 1.6em 0 .2em; }
+.chdoc .prose h3 { font-size: 17px; font-weight: 700; margin: 1.4em 0 0; }
+.chdoc .prose > p:first-child { color: var(--ink-2); }
+.chdoc .ix { list-style: none; margin-left: -1.2em; display: grid; grid-template-columns: 6.2em 1fr; gap: 8px; }
+.chdoc .ixd { font-family: var(--f-mono); font-size: 12px; color: var(--ink-3); padding-top: .35em; }
+.chdoc .ix a { color: var(--ink); text-decoration-color: color-mix(in srgb, var(--accent) 50%, transparent); text-underline-offset: 3px; }
+.chsrc { margin: 2em 0 0; font-size: 14px; }
+.chsrc a { color: var(--accent); }
+.dtab { margin: 1em 0 0; overflow-x: auto; }
+.dtab table { border-collapse: collapse; width: 100%; font-family: var(--f-display); font-size: 14.5px; line-height: 1.4; }
+.dtab th { text-align: left; font-size: 12px; font-weight: 700; color: var(--ink-3); padding: 6px 10px; border-bottom: 2px solid var(--line); }
+.dtab td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.dtab td.c0 { font-family: var(--f-mono); color: var(--ink-3); }
+.dtab td.lv { white-space: nowrap; font-weight: 600; }
+.dtab td.lv.fort { color: var(--ok); }
+.dtab td.lv.faible { color: var(--ink-2); }
+@media (max-width: 699px) {
+  .dtab thead { display: none; }
+  .dtab table, .dtab tbody, .dtab tr { display: block; }
+  .dtab tr { position: relative; padding: 12px 14px 12px 44px; margin-bottom: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .dtab td { display: inline-block; padding: 0; border: 0; }
+  .dtab td.c0 { position: absolute; left: 14px; top: 12px; font-size: 15px; font-weight: 600; color: var(--accent); }
+  .dtab td.c1 { display: block; margin-bottom: 8px; font-size: 15px; }
+  .dtab td:not(.c0):not(.c1) { margin: 0 6px 6px 0; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); font-size: 12.5px; white-space: normal; }
+  .dtab td:not(.c0):not(.c1)::before { content: attr(data-l) " : "; font-weight: 500; color: var(--ink-3); }
+}
 .lexique div { font-size: 14.5px; line-height: 1.45; }
 .lexique dt { display: inline; font-weight: 700; }
 .lexique dd { display: inline; margin: 0; color: var(--ink-2); }
@@ -1031,7 +1070,8 @@ function viewLibrary() {
   const shelves = shown.map(g => `<h2 class="shelf-h">${esc(labelOf(g.w))}<span>${g.items.length} parution${g.items.length > 1 ? "s" : ""}</span></h2><div class="rows">${g.items.map(issueRow).join("")}</div>`).join("")
     + (weeks.length > shown.length ? `<button class="more" data-more="weeks">Voir les ${monthly ? "mois plus anciens" : "semaines plus anciennes"}</button>` : "");
   const alert = FX.state === "local" || FX.state === "err";
-  return `<div class="lib"><div class="favnote" id="storeerr"${storeErr ? "" : " hidden"}><span class="dotsync err"></span><span>Stockage de l'appareil plein ou bloqué : certaines données n'ont pas pu être gardées. Reste connecté à Google pour ne rien perdre.</span></div>${alert ? fxNoteHTML() : ""}${resumeHTML()}${SOURCES.length > 1 ? segBar() : ""}
+  const chal = S.src === "Medium" ? `<a class="chcard" href="#challenge"><span class="r-top">Synthèse · mise à jour à chaque lot d'articles</span><span class="r-title">Challenge organisation</span><span class="chsub">Ce que les articles Medium confirment ou remettent en cause dans notre organisation Engineering, et les recommandations.</span></a>` : "";
+  return `<div class="lib"><div class="favnote" id="storeerr"${storeErr ? "" : " hidden"}><span class="dotsync err"></span><span>Stockage de l'appareil plein ou bloqué : certaines données n'ont pas pu être gardées. Reste connecté à Google pour ne rien perdre.</span></div>${alert ? fxNoteHTML() : ""}${resumeHTML()}${SOURCES.length > 1 ? segBar() : ""}${chal}
   ${topToggle(syncBtnHTML())}
   ${shelves || `<div class="empty">${topActive() ? `Aucun numéro avec un article à ${SC.seuil} % ou plus pour cette source.` : "Aucun numéro pour cette source."}</div>`}
   ${alert ? "" : `<div class="libfoot">${fxNoteHTML()}</div>`}</div>`;
@@ -1094,6 +1134,19 @@ function readerChrome(iss, part, inner, a) {
     <a class="anext" href="${nv.next}" data-swipe="next">${nv.last ? (one ? "Retour" : "Sommaire") : "Suivant"}${IC_NEXT}</a>
   </nav>`;
 }
+/* Corps d'un article ; « **Challenge : …** » suivi de ses puces (fiches Medium) va dans un encadré */
+const isChal = b => b && b.type === "p" && /^\*\*\s*Challenge\s*:[^*]*\*\*$/i.test(b.text.trim());
+function proseHTML(blocks) {
+  const one = b => b.type === "ul" ? `<ul>${b.items.map(i => `<li>${fmt(i)}</li>`).join("")}</ul>` : `<p>${fmt(b.text)}</p>`;
+  let out = "";
+  for (let i = 0; i < blocks.length; i++) {
+    if (isChal(blocks[i])) {
+      const t = plain(blocks[i].text).trim(), list = blocks[i + 1] && blocks[i + 1].type === "ul" ? blocks[++i] : null;
+      out += `<aside class="chal" aria-label="${esc(t)}"><div class="lbl">${esc(t)}</div>${list ? one(list) : ""}</aside>`;
+    } else out += one(blocks[i]);
+  }
+  return out;
+}
 function viewArticle(iss, a) {
   const inner = `<article class="art read" data-art="${a.id}"><div class="art-col">
       <div class="eyebrow"><span class="rub">${esc(a.rubrique || a.theme)}</span><span>Article ${a.idx} sur ${iss.articles.length}</span><span>${readMin(a)} min</span></div>
@@ -1101,7 +1154,7 @@ function viewArticle(iss, a) {
       ${scoreOf(a) ? `<p class="why">${scorePill(a)}${scoreOf(a).w ? `<span>${esc(scoreOf(a).w)}</span>` : ""}</p>` : ""}
       <div class="meta">${themeChip(a)}${a.author ? `<span>par ${esc(a.author)}</span>` : ""}${a.pages ? `<span>${esc(a.pages)}</span>` : ""}</div>
       ${a.clair ? `<aside class="clair top" aria-label="En clair"><div class="lbl">En clair</div><div class="in" data-terms><p>${fmt(a.clair)}</p></div></aside>` : ""}
-      <div class="prose" data-terms>${a.blocks.map(b => b.type === "ul" ? `<ul>${b.items.map(i => `<li>${fmt(i)}</li>`).join("")}</ul>` : `<p>${fmt(b.text)}</p>`).join("")}</div>
+      <div class="prose" data-terms>${proseHTML(a.blocks)}</div>
       ${a.researchers ? `<p class="researchers">Chercheurs cités : ${esc(a.researchers)}</p>` : ""}
       ${a.lexique.length ? `<details class="clair"><summary>Lexique${IC.chev}</summary><div class="in">
         <dl class="lexique">${a.lexique.map(x => `<div><dt>${esc(x.term)}</dt><dd>${esc(x.def)}</dd></div>`).join("")}</dl>
@@ -1248,6 +1301,96 @@ function viewCandidats() {
   if (!list.length) return head + `<div class="empty">Les fiches candidats ne sont pas encore dans la liseuse. Elles arrivent avec la prochaine synchronisation.</div>`;
   const over = ov ? `<h2 class="group-title">Vue d'ensemble</h2><div class="cards">${candCard(ov)}</div>` : "";
   return head + over + `<h2 class="group-title">Candidats <span>${cands.length}</span></h2><div class="cards">${cands.map(candCard).join("")}</div>`;
+}
+
+/* ---------- Challenge de l'organisation : Google Doc lu en direct à chaque ouverture ---------- */
+const CHAL_DOC = "1kWEXFoFBYya9M1VQxxiOKIvFpsnw94BXyDMFPqp7nVE", LCH = "liseuse-challenge-v1", LMT = "liseuse-medium-titres-v1";
+const CH = { t: "", at: "", busy: false, err: "", titles: {} };
+try { const c = JSON.parse(localStorage.getItem(LCH) || "null"); if (c && c.t) { CH.t = c.t; CH.at = c.at || ""; } } catch (e) {}
+try { CH.titles = JSON.parse(localStorage.getItem(LMT) || "{}") || {}; } catch (e) { CH.titles = {}; }
+/* Export Markdown de Google Docs : retire les barres d'échappement (\# \. \& …) */
+const unescDoc = t => String(t).replace(/\\([\\`*_{}\[\]()#+\-.!>~|<&=])/g, "$1");
+const tkey = t => String(t).normalize("NFC").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
+async function loadChallenge() {
+  if (CH.busy) return;
+  let mcp;
+  try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch (e) { mcp = null; }
+  if (!mcp) { CH.err = "Pas connecté à Google : dernière version gardée sur l'appareil."; drawChallenge(); return; }
+  CH.busy = true; CH.err = ""; drawChallenge();
+  const doc = mcp.callTool(GD, "read_file_content", { fileId: CHAL_DOC }).then(r => findKey(r, "fileContent"));
+  /* Titres Medium de l'onglet Index (A = source, F = titre, N = ID) : seulement pour les liens de la section 4 */
+  const idx = Promise.all(["A", "F", "N"].map(c => mcp.callTool(GS, "get_values", { spreadsheetId: SHEET_ID, range: `Index!${c}2:${c}20000` }).then(payloadOf)))
+    .then(([a, f, n]) => {
+      const A = a.values || [], F = f.values || [], N = n.values || [], m = {};
+      A.forEach((x, i) => { if (norm((x && x[0]) || "") === "medium" && F[i] && F[i][0] && N[i] && N[i][0]) m[tkey(F[i][0])] = N[i][0]; });
+      CH.titles = m; try { localStorage.setItem(LMT, JSON.stringify(m)); } catch (e) {}
+    }).catch(() => {});
+  try {
+    const t = await doc;
+    if (typeof t !== "string" || !t.trim()) throw new Error("vide");
+    CH.t = t; CH.at = new Date().toISOString();
+    try { localStorage.setItem(LCH, JSON.stringify({ t: CH.t, at: CH.at })); } catch (e) {}
+  } catch (e) { CH.err = "Le Google Doc n'a pas répondu : dernière version gardée sur l'appareil."; }
+  await idx;
+  CH.busy = false; drawChallenge();
+}
+function drawChallenge() { if (parseHash().view === "challenge") { const y = window.scrollY; app.innerHTML = viewChallenge(); window.scrollTo(0, y); } }
+/* Lien vers la fiche Medium d'un titre de l'index : par l'ID de l'onglet Index, sinon par le titre de la fiche */
+function mediumHref(title) {
+  const k = tkey(title), id = CH.titles[k];
+  const a = (id && S.arts.find(x => x.key === id)) || S.arts.find(x => srcFam(x.src) === "Medium" && tkey(x.title) === k);
+  return a ? `#n${a.issue}-${a.idx}` : "";
+}
+function mdDoc(md) {
+  const lines = unescapeMd(md).split("\n");
+  let out = "", para = [], list = null, table = null, title = "";
+  const inl = t => fmt(unescDoc(t.trim()));
+  const flushP = () => { if (para.length) { out += `<p>${inl(para.join(" "))}</p>`; para = []; } };
+  const flushL = () => { if (list) { out += `<ul>${list.join("")}</ul>`; list = null; } };
+  const flushT = () => {
+    if (!table) return;
+    const [head, ...rows] = table; table = null;
+    out += `<div class="dtab"><table><thead><tr>${head.map(c => `<th>${inl(c)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td data-l="${esc(unescDoc(head[i] || ""))}" class="c${i}${/^(fort|moyen|faible)$/i.test(unescDoc(c).trim()) ? " lv " + norm(unescDoc(c).trim()) : ""}">${inl(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  };
+  const flush = () => { flushP(); flushL(); flushT(); };
+  for (const raw of lines) {
+    const l = raw.trim();
+    if (/^\|.*\|$/.test(l)) {
+      flushP(); flushL();
+      const cells = l.slice(1, -1).split("|").map(c => c.trim());
+      if (cells.every(c => /^:?-{2,}:?$/.test(c))) continue;
+      (table = table || []).push(cells); continue;
+    }
+    flushT();
+    if (!l) { flushP(); flushL(); continue; }
+    let m;
+    if ((m = l.match(/^(#{1,4})\s+(.+)$/))) {
+      flush();
+      if (m[1] === "#" && !title) { title = unescDoc(m[2]).replace(/\*\*/g, ""); continue; }
+      const h = m[1].length <= 2 ? "h2" : "h3";
+      out += `<${h}>${inl(m[2])}</${h}>`; continue;
+    }
+    if ((m = l.match(/^[-*]\s+(.+)$/))) {
+      flushP(); list = list || [];
+      const it = unescDoc(m[1]).trim(), d = it.match(/^(\d{2}\/\d{2}\/\d{4})\s*·\s*(.+)$/);
+      const href = d && mediumHref(d[2]);
+      list.push(href ? `<li class="ix"><span class="ixd">${esc(d[1])}</span><a href="${href}">${fmt(d[2])}</a></li>` : `<li>${fmt(it)}</li>`);
+      continue;
+    }
+    flushL(); para.push(l);
+  }
+  flush();
+  return { title, html: out };
+}
+const chalTime = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }); };
+function viewChallenge() {
+  const d = CH.t ? mdDoc(CH.t) : null;
+  const state = CH.busy ? "Lecture du Google Doc…" : CH.err || (CH.at ? `Lu en direct le ${chalTime(CH.at)}` : "");
+  return `<div class="lib chdoc"><a class="back" href="#bibliotheque">← Medium</a>
+    <div class="favnote"><span class="dotsync ${CH.busy ? "wait" : CH.err ? "err" : "ok"}"></span><span>${esc(state)}${CH.at && CH.err ? ` (version du ${esc(chalTime(CH.at))})` : ""}</span></div>
+    ${d ? `<article class="art-col"><h1 class="art-title">${esc(d.title || "Challenge de l'organisation Engineering")}</h1><div class="prose" data-terms>${d.html}</div>
+      <p class="chsrc"><a href="https://docs.google.com/document/d/${CHAL_DOC}/edit" target="_blank" rel="noopener">Ouvrir dans Google Docs ↗</a></p></article>`
+      : `<div class="empty">${CH.busy ? "Chargement de la synthèse…" : "La synthèse n'a pas encore été lue. Connecte-toi à Google pour la charger."}</div>`}</div>`;
 }
 
 function viewFavoris() {
@@ -1440,13 +1583,13 @@ function parseHash() {
   if ((m = h.match(/^n([a-z]*\d+)(?:-(\d+|breves))?$/))) return { view: "issue", key: m[1], part: m[2] || "" };
   if ((m = h.match(/^theme-([a-z0-9-]+)$/))) return { view: "themes", theme: m[1] };
   if (h === "cinema-jour") return { view: "cinema" }; /* ancienne adresse de la vue du jour */
-  if (["themes", "mots", "candidats", "suivi", "favoris", "cinema"].includes(h)) return { view: h };
+  if (["themes", "mots", "candidats", "suivi", "favoris", "cinema", "challenge"].includes(h)) return { view: h };
   return { view: "bibliotheque" };
 }
 function setReading(on) { document.body.classList.toggle("reading", on); if (!on) document.body.classList.remove("chrome-off"); }
 function render(scroll = true) {
   const r = parseHash(); closeCard(); closeToc(); closeAa(); updUnread();
-  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-current", t.dataset.tab === (r.view === "issue" ? "bibliotheque" : r.view) ? "page" : "false"));
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-current", t.dataset.tab === (r.view === "issue" || r.view === "challenge" ? "bibliotheque" : r.view) ? "page" : "false"));
   if (spy) { spy.disconnect(); spy = null; }
   if (r.view === "issue") {
     const iss = S.issues.find(i => i.key === r.key);
@@ -1474,6 +1617,7 @@ function render(scroll = true) {
     app.innerHTML = viewThemes();
   } else if (r.view === "mots") app.innerHTML = viewWords();
   else if (r.view === "candidats") app.innerHTML = viewCandidats();
+  else if (r.view === "challenge") { document.title = "Challenge organisation · Ma liseuse"; app.innerHTML = viewChallenge(); loadChallenge(); }
   else if (r.view === "suivi") app.innerHTML = viewSuivi();
   else if (r.view === "favoris") app.innerHTML = viewFavoris();
   else if (r.view === "cinema") { app.innerHTML = viewCinema(); drawCine(); }

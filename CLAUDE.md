@@ -35,6 +35,8 @@ La même liseuse existe aussi comme Artifact sur claude.ai. Cette version PWA r�
 
 - Onglet `Favoris` (A:I, `sheetId` 2) : `key, src, num, date, title, theme, link, added, note`.
 - Onglet `Suivi` (A:C) : `id, statut, modifie` (lu / alire, vide = retiré ; `masque` = ancien « Pas intéressé », ignoré ; `fiche:<clé>` + supprime = fiche cachée, le fichier reste dans Drive), créé par l'appli. Ids et dates écrits avec une apostrophe (sinon `58-1` devient une date) ; pour un même id, la date la plus récente gagne.
+- Onglet `Index` : lu seulement (scores N:P ; A, F, N pour relier les titres Medium de la synthèse à leurs fiches).
+- Synthèse « Challenge organisation » : Google Doc `CHAL_DOC` (`index.html`), relu à chaque ouverture de `#challenge`, dernière version gardée sous `liseuse-challenge-v1`. Son contenu est privé : jamais dans le dépôt.
 - Onglet `Films` (A:R) : colonnes `CCOL` dans `index.html` ; l'appli n'écrit que O:Q (`answer`, `fav`, `avis`).
 
 ## Tester en local

@@ -93,6 +93,8 @@
         return { files, nextPageToken: r.nextPageToken || "" };
       },
       async read_file_content(i) {
+        /* Fichier pas vu dans une liste de dossier (ex. la synthèse lue par son id) : on demande son type */
+        if (!mimes.has(i.fileId)) { const f = await api(`${DR}/${i.fileId}?fields=mimeType&supportsAllDrives=true`); mimes.set(i.fileId, f.mimeType); }
         const isDoc = mimes.get(i.fileId) === "application/vnd.google-apps.document";
         const text = isDoc
           ? await api(`${DR}/${i.fileId}/export?mimeType=text/markdown`, { raw: true }).catch(() => api(`${DR}/${i.fileId}/export?mimeType=text/plain`, { raw: true }))
