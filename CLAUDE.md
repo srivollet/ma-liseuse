@@ -31,6 +31,11 @@ La même liseuse existe aussi comme Artifact sur claude.ai. Cette version PWA r�
 
 - `S.src` (Numéros, Thèmes, Favoris). Mobile : bouton ☰ en haut à gauche (`openNav`/`closeNav`, panneau `#navsheet`) et pastille « Source : … » en tête des Numéros ; ordinateur (≥ 860 px) : panneau de gauche `.srcpanel` sur la page Numéros. Même liste partout : `srcList()`. Choisir une source depuis une page sans filtre ramène aux Numéros.
 
+## Profil
+
+- Onglet `#profil` (à la place de « Suivi » dans la barre ; `#suivi` reste accessible depuis la page Profil et allume l'onglet Profil). Avatar : photo du compte Google (`photoLink` de Drive `about`, lue par `google.js`, clé `liseuse-google-photo-v1`, exposée par `liseuseGoogle.user()` + évènement `liseuse-user`), sinon l'initiale, sinon une silhouette. CSP : `img-src` autorise `lh3` à `lh6.googleusercontent.com` pour cette photo seulement.
+- Contenu lu dans l'onglet `Profil` de la Sheet (A1:L80, cache `liseuse-profil-v1`, effacé à la déconnexion) : thèmes (A:B), groupes de mots-clés (D:F), rubriques (H:I), réglages (sous « Réglages »), et « Profil lecteur » en K, une ligne par trait, avec en L facultatif la rubrique de la page (Centres d'intérêt, Habitudes de lecture, Profil psychologique, Convictions politiques ou toute autre). Sans L, rubrique devinée ; une ligne « Big Five : trait 50 %, … » devient des barres. Données privées : jamais dans le dépôt.
+
 ## Vue Candidats
 
 - Onglet `#candidats` (à la place de « Mots » dans la barre ; le glossaire reste à `#mots`) : fiches dont la source commence par « Présidentielle » (`isCand`), une par candidat, n°00 = vue d'ensemble. Ces fiches sont hors du fil, des filtres de source et des pastilles « pas lu ».

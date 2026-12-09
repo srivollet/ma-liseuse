@@ -447,7 +447,7 @@ mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding
   padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .tocsheet .toc a:hover, .tocsheet .toc a.on { background: var(--bg); }
 .loading { padding: 60px 0; text-align: center; color: var(--ink-3); }
-.sync { font-size: 12px; color: var(--ink-3); }
+.sync, .prof-sync { font-size: 12px; color: var(--ink-3); }
 #gbox { position: relative; flex: none; margin-left: 8px; }
 @media (max-width: 859px) { #gbox { margin-left: auto; } }
 #gauth { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; max-width: 46vw; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 0 14px; font-weight: 700; font-size: 14px; cursor: pointer; }
@@ -592,6 +592,48 @@ body.reading main { padding-top: 0; }
 .aa-opts .f-sepia { background: #f8f2e6; color: #3b2f22; }
 .aa-opts .f-dark { background: #171e26; color: #e8edf2; }
 /* Bouton Apparence dans l'en-tête (toutes les vues) */
+/* Onglet Profil : avatar (photo Google, sinon initiale, sinon silhouette) et page Profil */
+.avatar { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; }
+.avatar svg { width: 100% !important; height: 100% !important; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av-ini { background: var(--accent); color: var(--surface); font-weight: 700; font-size: 12px; }
+.tab[aria-current="page"] .avatar.av-img, .tab[aria-current="page"] .avatar.av-ini { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent); }
+@media (max-width: 859px) { .tab .avatar { width: 24px; height: 24px; } }
+.avatar.big { width: 64px; height: 64px; font-size: 28px; }
+.avatar.big.av-ico { background: var(--accent-soft); color: var(--accent); padding: 12px; }
+.prof-h { align-items: center; justify-content: flex-start; gap: 16px; flex-wrap: nowrap; }
+.prof-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.prof-link { display: flex; flex-direction: column; padding: 12px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); text-decoration: none; font-weight: 700; }
+.prof-link small { font-weight: 500; color: var(--ink-3); font-size: 13px; }
+.prof-link:hover { border-color: var(--accent); }
+.prof-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+@media (max-width: 400px) { .prof-grid { grid-template-columns: 1fr; } }
+.prof-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.prof-card h3 { font-size: 15px; margin: 0 0 8px; }
+.prof-card ul { margin: 0; padding-left: 18px; font-family: var(--f-read); font-size: 16px; line-height: 1.5; }
+.prof-card li + li { margin-top: 4px; }
+.prof-todo { margin: 0; color: var(--ink-3); font-size: 14px; font-style: italic; }
+.bf p { margin: 0 0 8px; font-size: 13.5px; color: var(--ink-2); }
+.bf .bfn { margin: 8px 0 0; font-family: var(--f-read); font-size: 15.5px; color: var(--ink); }
+.bfr { display: grid; grid-template-columns: 112px 1fr 40px; align-items: center; gap: 8px; font-size: 13.5px; margin: 4px 0; }
+.bfr .bar, .prof-th .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bfr .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.bfr b { font: 500 12.5px var(--f-mono); text-align: right; }
+.prof-th li { grid-template-columns: minmax(110px, 160px) 1fr 28px; }
+.prof-th span { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prof-g { border-top: 1px solid var(--line); }
+.prof-g summary { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; cursor: pointer; font-weight: 600; font-size: 14.5px; list-style: none; }
+.prof-g summary::-webkit-details-marker { display: none; }
+.prof-g summary b { font: 600 13px var(--f-mono); color: var(--ok); }
+.prof-g.neg summary b { color: var(--fav); }
+.prof-g p { margin: 0 0 10px; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+.prof-rubs { display: flex; flex-wrap: wrap; gap: 6px; }
+.prof-rubs span { padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--ok-soft); color: var(--ok); }
+.prof-rubs span.neg { background: var(--fav-soft); color: var(--fav); }
+.prof-rubs b { font-family: var(--f-mono); font-weight: 500; margin-left: 2px; }
+.prof-set { margin: 0; display: grid; gap: 6px; }
+.prof-set div { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
+.prof-set dt { color: var(--ink-2); } .prof-set dd { margin: 0; font: 600 13px var(--f-mono); }
 /* Menu des sources : bouton ☰ et panneau glissant (mobile) ; panneau de gauche sur la page Numéros (ordinateur) */
 .navbtn { flex: none; width: 40px; height: 40px; margin-left: -8px; border: 0; border-radius: 20px; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--ink); }
 .navbtn:hover { background: var(--bg); }
@@ -637,7 +679,7 @@ body.reading main { padding-top: 0; }
       <a class="tab" href="#candidats" data-tab="candidats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M9 9V5h6v4M10 14h4"/></svg>Candidats</a>
       <a class="tab" href="#favoris" data-tab="favoris"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Favoris</a>
       <a class="tab" href="#cinema" data-tab="cinema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/></svg>Cinéma</a>
-      <a class="tab" href="#suivi" data-tab="suivi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Suivi</a>
+      <a class="tab tab-me" href="#profil" data-tab="profil" aria-label="Mon profil"><span class="avatar av-ico" id="tabav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c.9-3.9 4-6 7.5-6s6.6 2.1 7.5 6"/></svg></span>Profil</a>
     </nav>
     <button class="themebtn" id="opentheme" aria-label="Passer en clair ou en sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 000-17z" fill="currentColor"/></svg></button>
   </div>
@@ -1816,6 +1858,116 @@ function viewSuivi() {
   <div class="cards">${S.issues.map(iss => `<a class="acard" href="#n${iss.key}"><div class="eyebrow"><span class="rub">${esc(issueLabel(iss))}</span><span>${esc(iss.month)}</span></div><h3>${esc(iss.cover)}</h3>${progressHTML(iss)}</a>`).join("")}</div>`;
 }
 
+/* ---------- Profil (#profil, onglet avec l'avatar) : critères du score et profil lecteur, lus dans l'onglet Profil de la Sheet ----------
+   Colonnes A:B thèmes, D:F groupes de mots-clés, H:I rubriques, réglages sous les thèmes ; K = « Profil lecteur » (une ligne par trait),
+   L (facultatif) = rubrique de la page : Centres d'intérêt, Habitudes, Profil psychologique, Convictions politiques… Contenu privé : jamais dans le dépôt. */
+const LPR = "liseuse-profil-v1";
+const PR = { rows: null, at: "", busy: false, err: "" };
+try { const c = JSON.parse(localStorage.getItem(LPR) || "null"); if (c && Array.isArray(c.rows)) { PR.rows = c.rows; PR.at = c.at || ""; } } catch (e) {}
+const PSECT = [["interets", "Centres d'intérêt", /interet|centre|curieu|science|sujet|theme/], ["habitudes", "Habitudes de lecture", /habitude|lecture|minutes|matin|soir|lit pour|aime les articles/],
+  ["psycho", "Profil psychologique", /big five|psycho|personnalite|mbti|enneagram|temperament/], ["politique", "Convictions politiques", /politique|conviction|valeur|engagement|vote/]];
+const PSECT_EMPTY = { interets: "Ajoute tes centres d'intérêt", habitudes: "Ajoute tes habitudes de lecture", psycho: "Ajoute ton profil psychologique (par exemple ton Big Five)", politique: "Ajoute tes convictions politiques" };
+function me() { try { return (window.liseuseGoogle && window.liseuseGoogle.user && window.liseuseGoogle.user()) || {}; } catch (e) { return {}; } }
+const PERSON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c.9-3.9 4-6 7.5-6s6.6 2.1 7.5 6"/></svg>';
+/* Avatar : photo Google si connue, sinon l'initiale, sinon une silhouette (version Artifact) */
+function avatarHTML(cls) {
+  const u = me();
+  if (u.photo) return `<span class="${cls} av-img"><img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer" data-avinit="${esc((u.name || "").charAt(0).toUpperCase())}"></span>`;
+  if (u.name) return `<span class="${cls} av-ini">${esc(u.name.charAt(0).toUpperCase())}</span>`;
+  return `<span class="${cls} av-ico">${PERSON}</span>`;
+}
+function paintAvatar() { const t = document.getElementById("tabav"); if (t) t.outerHTML = avatarHTML("avatar").replace('class="avatar', 'id="tabav" class="avatar'); }
+/* Photo qui ne charge pas (hors ligne, lien expiré) : on passe à l'initiale */
+document.addEventListener("error", e => { const im = e.target; if (im && im.tagName === "IMG" && im.dataset && "avinit" in im.dataset) { const sp = im.parentNode; sp.classList.remove("av-img"); sp.classList.add(im.dataset.avinit ? "av-ini" : "av-ico"); sp.innerHTML = im.dataset.avinit ? esc(im.dataset.avinit) : PERSON; } }, true);
+document.addEventListener("liseuse-user", () => { paintAvatar(); if (parseHash().view === "profil") drawProfil(); });
+paintAvatar();
+
+async function loadProfil() {
+  if (PR.busy) return;
+  let mcp;
+  try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch (e) { mcp = null; }
+  if (!mcp) { PR.err = PR.rows ? "Pas connecté à Google : dernière version gardée sur l'appareil." : "Connecte-toi à Google pour lire ton profil dans la Sheet."; drawProfil(); return; }
+  PR.busy = true; PR.err = ""; drawProfil();
+  try {
+    const r = payloadOf(await mcp.callTool(GS, "get_values", { spreadsheetId: SHEET_ID, range: "Profil!A1:L80" }));
+    if (!Array.isArray(r.values)) throw new Error("vide");
+    PR.rows = r.values; PR.at = new Date().toISOString();
+    try { localStorage.setItem(LPR, JSON.stringify({ rows: PR.rows, at: PR.at })); } catch (e) {}
+  } catch (e) { PR.err = "La Sheet n'a pas répondu : dernière version gardée sur l'appareil."; }
+  PR.busy = false; drawProfil();
+}
+function drawProfil() { if (parseHash().view !== "profil") return; const y = window.scrollY; app.innerHTML = viewProfil(); window.scrollTo(0, y); }
+/* Lecture de l'onglet Profil : on repère les tableaux par leurs en-têtes, pas par des numéros de ligne fixes */
+function parseProfil(rows) {
+  const P = { themes: [], groups: [], rubs: [], settings: [], traits: [] };
+  const cell = (r, c) => String((rows[r] && rows[r][c]) || "").trim();
+  const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? null : n; };
+  let h = rows.findIndex(r => r && norm(String(r[0] || "")) === "theme"); if (h < 0) h = 3;
+  let inSet = false;
+  for (let r = h + 1; r < rows.length; r++) {
+    const a = cell(r, 0), b = num(cell(r, 1));
+    if (/^reglages/i.test(norm(a))) { inSet = true; continue; }
+    if (a && b !== null) (inSet ? P.settings : P.themes).push({ name: a, pts: b });
+    const d = cell(r, 3), e = num(cell(r, 4)); if (d && e !== null) P.groups.push({ name: d, pts: e, rx: cell(r, 5) });
+    const g = cell(r, 7), i = num(cell(r, 8)); if (g && i !== null) P.rubs.push({ name: g, pts: i });
+  }
+  for (let r = 0; r < rows.length; r++) { const k = cell(r, 10); if (k && !/^profil lecteur$/i.test(k)) P.traits.push({ text: k, sect: cell(r, 11) }); }
+  P.themes.sort((x, y) => y.pts - x.pts); P.rubs.sort((x, y) => y.pts - x.pts);
+  return P;
+}
+/* Mots-clés lisibles à partir d'une expression régulière : (a|b|c) → a · b · c */
+function rxTerms(rx) {
+  let s = String(rx || "").trim(); if (s.startsWith("(") && s.endsWith(")")) s = s.slice(1, -1);
+  const out = []; let depth = 0, cur = "";
+  for (const ch of s) { if (ch === "(") depth++; if (ch === ")") depth--; if (ch === "|" && !depth) { out.push(cur); cur = ""; } else cur += ch; }
+  out.push(cur);
+  return out.map(t => t.replace(/\\b/g, "").replace(/\\\./g, ".").replace(/\(\?:/g, "(").replace(/\(([^()]*)\)/g, (m, x) => x.split("|").join("/")).replace(/(\w)\.(\w)/g, "$1'$2").replace(/[?*+^$\\]/g, "").replace(/\s+/g, " ").trim()).filter(Boolean);
+}
+function traitSect(t) {
+  if (t.sect) { const n = norm(t.sect); const f = PSECT.find(([id, label]) => norm(label) === n || n.includes(id)); return f ? f[0] : t.sect; }
+  const n = norm(t.text);
+  if (/^(big five|mbti|enneagram|profil psycho|personnalite)/.test(n)) return "psycho";
+  if (/^(conviction|politique :|valeurs?|positionnement)/.test(n)) return "politique";
+  if (/minutes|matin|soir|lit pour|aime les articles|habitude/.test(n)) return "habitudes";
+  return "interets";
+}
+/* Big Five : « trait A 50 %, trait B 40 % … » → barres */
+function bigFive(text) {
+  const out = []; for (const m of text.matchAll(/([A-Za-zÀ-ÿ'’ -]+?)\s*(\d{1,3})\s*%/g)) out.push({ k: m[1].replace(/^.*[:,;]\s*/, "").trim(), v: Math.min(100, +m[2]) });
+  return out.length >= 3 ? out : null;
+}
+function viewProfil() {
+  const u = me(), P = PR.rows ? parseProfil(PR.rows) : null;
+  const head = `<div class="view-head prof-h">${avatarHTML("avatar big")}<div><h1>${u.name ? esc(u.name) : "Mon profil"}</h1><p>Ce qui guide le choix et le score des articles, et ce que la liseuse sait de toi. Tout vient de l'onglet Profil de ta Google Sheet : c'est là que tu le modifies.</p>
+    <p class="prof-sync">${PR.busy ? "Lecture de la Sheet…" : esc(PR.err || (PR.at ? `Lu le ${new Date(PR.at).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}` : ""))}</p></div></div>`;
+  const nav = `<div class="prof-links"><a class="prof-link" href="#suivi"><span>Mon suivi</span><small>${S.arts.filter(a => S.status[a.id] === "alire").length} à lire · ${S.arts.filter(a => S.status[a.id] === "lu").length} lus</small></a><a class="prof-link" href="https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=4" target="_blank" rel="noopener"><span>Modifier dans la Sheet</span><small>Onglet Profil</small></a></div>`;
+  if (!P) return head + nav + `<div class="empty">${PR.busy ? "Chargement…" : "Ton profil n'est pas encore sur l'appareil. Connecte-toi à Google pour le lire."}</div>`;
+  /* Qui tu es */
+  const by = {}; P.traits.forEach(t => { const k = traitSect(t); (by[k] = by[k] || []).push(t); });
+  const sects = [...PSECT.map(([id, label]) => [id, label]), ...Object.keys(by).filter(k => !PSECT.some(([id]) => id === k)).map(k => [k, k])];
+  const who = sects.map(([id, label]) => {
+    const l = by[id] || [];
+    const body = l.length ? l.map(t => { const bf = id === "psycho" && bigFive(t.text);
+      return bf ? `<div class="bf"><p>${esc(t.text.replace(/:.*$/, ""))}</p>${bf.map(x => `<div class="bfr"><span>${esc(capFirst(x.k))}</span><div class="bar"><i style="width:${x.v}%"></i></div><b>${x.v} %</b></div>`).join("")}${(t.text.split(/%\.?\s*/).pop() || "").trim() ? `<p class="bfn">${esc(t.text.split(/%\.?\s*/).pop().trim())}</p>` : ""}</div>` : `<li>${esc(t.text)}</li>`; }).join("")
+      : `<p class="prof-todo">${PSECT_EMPTY[id] || "À compléter"} : une ligne dans la colonne K de l'onglet Profil${id === "politique" ? ", avec « Convictions politiques » en colonne L" : ""}.</p>`;
+    return `<section class="prof-card"><h3>${esc(label)}</h3>${/<li>/.test(body) ? `<ul>${body}</ul>` : body}</section>`;
+  }).join("");
+  /* Critères du score */
+  const maxT = Math.max(...P.themes.map(t => t.pts), 1);
+  const themes = `<ol class="srcbars prof-th">${P.themes.map(t => `<li><span>${esc(t.name)}</span><div class="bar"><i style="width:${Math.round(100 * t.pts / maxT)}%;background:${themeVar(t.name)}"></i></div><b>${t.pts}</b></li>`).join("")}</ol>`;
+  const sign = n => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n);
+  const groups = P.groups.sort((a, b) => b.pts - a.pts).map(g => { const t = rxTerms(g.rx);
+    return `<details class="prof-g ${g.pts < 0 ? "neg" : ""}"><summary><span>${esc(capFirst(g.name))}</span><b>${sign(g.pts)}</b></summary><p>${t.slice(0, 40).map(esc).join(" · ")}${t.length > 40 ? ` · … (${t.length - 40} de plus)` : ""}</p></details>`; }).join("");
+  const rubs = `<div class="prof-rubs">${P.rubs.map(r => `<span class="${r.pts < 0 ? "neg" : "pos"}">${esc(r.name)} <b>${sign(r.pts)}</b></span>`).join("")}</div>`;
+  const sets = P.settings.length ? `<dl class="prof-set">${P.settings.map(x => `<div><dt>${esc(x.name)}</dt><dd>${x.pts}${/seuil|score/i.test(x.name) ? " %" : ""}</dd></div>`).join("")}</dl>` : "";
+  return head + nav + `<h2 class="group-title">Qui tu es</h2><div class="prof-grid">${who}</div>
+    <h2 class="group-title">Critères d'appréciation des articles</h2>
+    <p class="hint">Chaque article reçoit un score de pertinence : points de base selon son thème, plus les points des groupes de mots-clés trouvés dans son titre, son résumé et ses mots-clés, plus ceux de sa rubrique, plus un bonus si tu as mis en favori un article du même sujet. Au-dessus du seuil, il est « pour toi ».</p>
+    <div class="prof-grid wide"><section class="prof-card"><h3>Points de base par thème</h3>${themes}</section>
+    <section class="prof-card"><h3>Mots-clés qui comptent</h3><p class="hint">Touche un groupe pour voir ses mots-clés.</p>${groups}</section>
+    <section class="prof-card"><h3>Rubriques</h3>${rubs}</section>${sets ? `<section class="prof-card"><h3>Réglages</h3>${sets}</section>` : ""}</div>`;
+}
+
 /* ---------- Cinéma : Google Sheet « Index lecture », onglet Films ---------- */
 const LCINE = "liseuse-films-v1";
 const CN = { rows: [], loaded: false, state: "", msg: "", tab: "tout", genre: "", dir: "", age: "", kid: "", q: "", open: new Set(), busy: false };
@@ -1979,13 +2131,13 @@ function parseHash() {
   if ((m = h.match(/^theme-([a-z0-9-]+)$/))) return { view: "themes", theme: m[1] };
   if (h === "cinema-jour") return { view: "cinema" }; /* ancienne adresse de la vue du jour */
   if (h === "candidats-carte") return { view: "candidats", sub: "carte" };
-  if (["themes", "mots", "candidats", "suivi", "favoris", "cinema", "challenge"].includes(h)) return { view: h };
+  if (["themes", "mots", "candidats", "suivi", "profil", "favoris", "cinema", "challenge"].includes(h)) return { view: h };
   return { view: "bibliotheque" };
 }
 function setReading(on) { document.body.classList.toggle("reading", on); if (!on) document.body.classList.remove("chrome-off"); }
 function render(scroll = true) {
   const r = parseHash(); closeCard(); closeToc(); closeAa(); closeNav(); updUnread();
-  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-current", t.dataset.tab === (r.view === "issue" || r.view === "challenge" ? "bibliotheque" : r.view) ? "page" : "false"));
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-current", t.dataset.tab === (r.view === "issue" || r.view === "challenge" ? "bibliotheque" : r.view === "suivi" ? "profil" : r.view) ? "page" : "false"));
   if (spy) { spy.disconnect(); spy = null; }
   if (r.view === "issue") {
     const iss = S.issues.find(i => i.key === r.key);
@@ -2015,6 +2167,7 @@ function render(scroll = true) {
   else if (r.view === "candidats") { if (r.sub) { document.title = "Carte des idées · Ma liseuse"; app.innerHTML = viewCarte(); drawCarte(); } else app.innerHTML = viewCandidats(); }
   else if (r.view === "challenge") { document.title = "Challenge organisation · Ma liseuse"; app.innerHTML = viewChallenge(); loadChallenge(); }
   else if (r.view === "suivi") app.innerHTML = viewSuivi();
+  else if (r.view === "profil") { document.title = "Mon profil · Ma liseuse"; app.innerHTML = viewProfil(); loadProfil(); }
   else if (r.view === "favoris") app.innerHTML = viewFavoris();
   else if (r.view === "cinema") { app.innerHTML = viewCinema(); drawCine(); }
   else app.innerHTML = viewLibrary();

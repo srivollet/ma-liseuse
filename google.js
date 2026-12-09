@@ -6,7 +6,7 @@
   const CFG = window.LISEUSE_CONFIG || {};
   const SCOPES = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly";
   const TOO_WIDE = "https://www.googleapis.com/auth/drive";
-  const KT = "liseuse-google-token", KC = "liseuse-google-connected", KS = "liseuse-oauth-state", KR = "liseuse-oauth-route", KSIL = "liseuse-oauth-silent", KN = "liseuse-google-nom-v1";
+  const KT = "liseuse-google-token", KC = "liseuse-google-connected", KS = "liseuse-oauth-state", KR = "liseuse-oauth-route", KSIL = "liseuse-oauth-silent", KN = "liseuse-google-nom-v1", KP = "liseuse-google-photo-v1";
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
   const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (e) {} } };
   const configured = () => CFG.GOOGLE_CLIENT_ID && !/COLLE-ICI/.test(CFG.GOOGLE_CLIENT_ID);
@@ -53,7 +53,7 @@
     location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + q);
   }
   function signOut() {
-    const t = token(); ls.del(KT); ls.del(KC); ls.del(KN);
+    const t = token(); ls.del(KT); ls.del(KC); ls.del(KN); ls.del(KP); ls.del("liseuse-profil-v1");
     if (t) fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(t), { method: "POST" }).catch(() => {});
     location.reload();
   }
@@ -108,16 +108,18 @@
   /* La liseuse demande ses connecteurs via window.claude.use(…) : on lui donne le pont Google quand on est connecté. */
   window.claude = window.claude || {};
   window.claude.use = async name => (name === "mcp" && token() ? mcp : null);
-  window.liseuseGoogle = { signIn, signOut, connected: () => !!token() };
+  window.liseuseGoogle = { signIn, signOut, connected: () => !!token(), user: () => ({ name: ls.get(KN) || "", photo: ls.get(KP) || "" }) };
 
   /* ---------- Menu en haut à droite : prénom, synchro totale, connexion ---------- */
   let armed = 0;
-  /* Prénom du compte : lu avec le droit Drive déjà accordé, gardé pour l'affichage hors ligne */
+  /* Prénom et photo du compte : lus avec le droit Drive déjà accordé, gardés pour l'affichage hors ligne ; la liseuse est prévenue (avatar de l'onglet Profil) */
   async function loadName() {
     try {
-      const r = await api("https://www.googleapis.com/drive/v3/about?fields=user(displayName)");
-      const n = ((r.user && r.user.displayName) || "").trim().split(/\s+/)[0];
+      const r = await api("https://www.googleapis.com/drive/v3/about?fields=user(displayName,photoLink)");
+      const n = ((r.user && r.user.displayName) || "").trim().split(/\s+/)[0], ph = (r.user && r.user.photoLink) || "";
       if (n) { ls.set(KN, n); paintButton(); }
+      if (/^https:\/\/lh[3-6]\.googleusercontent\.com\//.test(ph)) ls.set(KP, ph); else ls.del(KP);
+      document.dispatchEvent(new CustomEvent("liseuse-user"));
     } catch (e) {}
   }
   const CHEV = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l4 4 4-4"/></svg>';
@@ -145,7 +147,7 @@
      (version PWA seulement ; l'Artifact a la sienne). Nouvelle adresse Google appelée = l'ajouter à connect-src. */
   function lockPage() {
     const m = document.createElement("meta"); m.httpEquiv = "Content-Security-Policy";
-    m.content = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://www.googleapis.com https://sheets.googleapis.com https://oauth2.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'";
+    m.content = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com; connect-src 'self' https://www.googleapis.com https://sheets.googleapis.com https://oauth2.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'";
     document.head.append(m);
   }
   document.addEventListener("DOMContentLoaded", () => {
