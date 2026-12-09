@@ -281,6 +281,24 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -.015em; margin: 0; }
 .cand-l { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .cand-l a { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-weight: 600; font-size: 13px; text-decoration: none; }
 .cand-l a:hover { border-color: var(--accent); color: var(--accent); }
+/* Sources des fiches candidats : badge (vert = bien fournie, ambre = moyenne, rouge = peu, par rapport à la plus fournie) */
+.cbadges { display: flex; align-items: center; gap: 8px; flex: none; }
+.srcb { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font: 600 12px var(--f-display); white-space: nowrap; background: var(--bg); color: var(--ink-2); border: 1px solid var(--line); }
+.srcb.hi { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.srcb.mid { background: var(--term-soft); color: var(--term); border-color: color-mix(in srgb, var(--term) 35%, transparent); }
+.srcb.lo { background: var(--fav-soft); color: var(--fav); border-color: color-mix(in srgb, var(--fav) 35%, transparent); }
+.cand-src { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 10px; font-size: 12.5px; color: var(--ink-3); }
+.cand-src a { padding: 1px 8px; border-radius: 6px; background: var(--bg); color: var(--ink-2); font-weight: 600; text-decoration: none; }
+.cand-src a:hover { color: var(--accent); }
+.srcthin { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-3); font-style: italic; }
+.srcbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 720px; }
+.srcbars li { display: grid; grid-template-columns: minmax(90px, 170px) 1fr 28px; align-items: center; gap: 4px 10px; }
+.srcbars a { font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srcbars .bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.srcbars .bar i { display: block; height: 100%; border-radius: 5px; background: var(--ink-3); }
+.srcbars .bar i.hi { background: var(--ok); } .srcbars .bar i.mid { background: var(--term); } .srcbars .bar i.lo { background: var(--fav); }
+.srcbars b { font: 500 13px var(--f-mono); text-align: right; }
+.srcbars small { grid-column: 2 / 4; margin-top: -3px; font-size: 12px; color: var(--ink-3); }
 /* Candidats : sous-onglets Fiches / Carte des idées */
 .cseg { max-width: 420px; margin: -8px 0 18px; }
 .cseg a { display: inline-flex; align-items: center; justify-content: center; flex: 1; min-height: 40px; border-radius: 9px; font-weight: 600; font-size: 15px; color: var(--ink-2); text-decoration: none; }
@@ -689,6 +707,8 @@ function parseIssue(md, entry) {
       if ((m = l.match(/^\*\*Couverture\s*:\*\*\s*(.+)$/))) issue.cover = m[1].replace(/^«\s*|\s*»$/g, "");
       else if ((m = l.match(/^\*\*Aussi en une\s*:\*\*\s*(.+)$/))) issue.also = m[1];
       else if ((m = l.match(/^\*\*Temps de lecture\s*:\*\*\s*(.+)$/))) issue.note = m[1];
+      /* Fiches candidats : « *Mis à jour le … à partir de N articles de la Base de connaissance (Face à Face RMC).* » */
+      else if ((m = l.match(/^\*Mis à jour le\s+(.+?)\s+à partir de\s+(\d+)\s+articles?([^.]*)\.(.*)\*\s*$/))) { issue.nsrc = +m[2]; issue.srcFrom = m[3].replace(/^[^(]*\(?|\)\s*$/g, "").trim(); issue.thin = /peu d'articles|ne d[ée]taill/i.test(m[4]); }
       continue;
     }
     cur.lines.push(l);
@@ -1379,11 +1399,37 @@ function wordsList(all, f) {
 }
 
 /* ---------- Présidentielle 2027 : une fiche par candidat (n°00 = vue d'ensemble), ordre alphabétique ---------- */
-function candCard(iss) {
-  const p = issueProgress(iss);
+/* Sources d'une fiche candidat : nombre d'articles déclaré dans la fiche (« à partir de N articles ») et liens cités, regroupés par média */
+const srcProv = (label, url) => /brief\.me/i.test(label + url) ? "Brief.me" : /face à face|rmc|youtube/i.test(label + url) ? "RMC" : /medium/i.test(label + url) ? "Medium" : (url.match(/^https?:\/\/(?:www\.)?([^/]+)/) || [])[1] || "Autre";
+function candSources(iss) {
+  const seen = new Map();
+  for (const a of iss.articles) for (const b of a.blocks) for (const t of b.items || [b.text]) for (const m of String(t).matchAll(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g)) if (!seen.has(m[2])) seen.set(m[2], { label: m[1], url: m[2], prov: srcProv(m[1], m[2]) });
+  const links = [...seen.values()], by = {};
+  links.forEach(l => { by[l.prov] = (by[l.prov] || 0) + 1; });
+  return { n: iss.nsrc || links.length, declared: !!iss.nsrc, links, by, from: iss.srcFrom || "", thin: !!iss.thin };
+}
+/* Niveau de données par rapport à la fiche la mieux fournie : de quoi comparer les candidats à armes égales */
+const srcTier = (n, max) => !max ? "" : n >= max * .6 ? "hi" : n >= max * .3 ? "mid" : "lo";
+const SRC_TIER = { hi: "bien documentée", mid: "moyennement documentée", lo: "peu documentée" };
+function srcBadge(src, max) {
+  const t = srcTier(src.n, max);
+  return `<span class="srcb ${t}" title="${src.n} article${src.n > 1 ? "s" : ""} de ta base${src.from ? ` (${esc(src.from)})` : ""}${t ? ` : fiche ${SRC_TIER[t]} par rapport aux autres` : ""}">${src.n} source${src.n > 1 ? "s" : ""}</span>`;
+}
+function candCard(iss, max) {
+  const p = issueProgress(iss), src = candSources(iss);
   const links = iss.articles.map(a => `<a href="#n${iss.key}-${a.idx}">${esc(a.rubrique || a.title)}</a>`).join("");
-  return `<div class="acard cand"><div class="row"><h3><a href="#n${iss.key}">${esc(iss.month)}</a></h3>${ringSVG(p.lu, p.n)}</div>
-    <p>${esc(iss.cover || "")}</p><div class="cand-l">${links}</div></div>`;
+  const srcs = src.links.length ? `<div class="cand-src"><span>Liens cités${src.from ? ` · ${esc(src.from)}` : ""} :</span>${src.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc(l.label)}">${esc(l.prov)}</a>`).join("")}</div>` : "";
+  return `<div class="acard cand"><div class="row"><h3><a href="#n${iss.key}">${esc(iss.month)}</a></h3><div class="cbadges">${src.n ? srcBadge(src, max) : ""}${ringSVG(p.lu, p.n)}</div></div>
+    <p>${esc(iss.cover || "")}</p><div class="cand-l">${links}</div>${srcs}${src.thin ? `<p class="srcthin">La fiche le signale : encore peu d'articles sur son programme.</p>` : ""}</div>`;
+}
+/* Comparatif : volume de sources par candidat, de la fiche la plus fournie à la moins fournie */
+function candSrcBlock(cands) {
+  const rows = cands.map(i => ({ i, s: candSources(i) })).filter(r => r.s.n).sort((a, b) => b.s.n - a.s.n || a.i.num - b.i.num);
+  if (!rows.length) return "";
+  const max = rows[0].s.n, tot = rows.reduce((t, r) => t + r.s.n, 0), med = rows[Math.floor(rows.length / 2)].s.n;
+  return `<h2 class="group-title">Équilibre des sources <span>${tot} articles · médiane ${med}</span></h2>
+    <p class="hint">Nombre d'articles de ta base derrière chaque fiche. Une fiche peu fournie donne une image moins complète : à garder en tête avant de comparer.</p>
+    <ol class="srcbars">${rows.map(({ i, s }) => { const t = srcTier(s.n, max); return `<li><a href="#n${i.key}">${esc(i.month)}</a><div class="bar"><i class="${t}" style="width:${Math.max(4, Math.round(100 * s.n / max))}%"></i></div><b>${s.n}</b><small>${Object.entries(s.by).map(([k, v]) => `${esc(k)} ×${v}`).join(" · ")}${s.from ? ` · ${esc(s.from)}` : ""}</small></li>`; }).join("")}</ol>`;
 }
 function viewCandidats() {
   const list = S.issues.filter(i => isCand(i.source)).sort((a, b) => a.num - b.num);
@@ -1391,8 +1437,9 @@ function viewCandidats() {
   const last = list.map(i => i.dateISO).filter(Boolean).sort().pop();
   const head = `<div class="view-head"><div><h1>Présidentielle 2027</h1><p>Une fiche par candidat : synthèse, timeline, phrases chocs et programme, tirés des articles de ta base et remis à jour à chaque intégration. Ordre alphabétique, sans recommandation de vote.${last ? ` Mise à jour : ${esc(dayFr(last, { day: "numeric", month: "long", year: "numeric" }))}.` : ""}</p></div></div>` + candSeg("fiches");
   if (!list.length) return head + `<div class="empty">Les fiches candidats ne sont pas encore dans la liseuse. Elles arrivent avec la prochaine synchronisation.</div>`;
-  const over = ov ? `<h2 class="group-title">Vue d'ensemble</h2><div class="cards">${candCard(ov)}</div>` : "";
-  return head + over + `<h2 class="group-title">Candidats <span>${cands.length}</span></h2><div class="cards">${cands.map(candCard).join("")}</div>`;
+  const max = Math.max(0, ...cands.map(i => candSources(i).n));
+  const over = ov ? `<h2 class="group-title">Vue d'ensemble</h2><div class="cards">${candCard(ov, 0)}</div>` : "";
+  return head + over + `<h2 class="group-title">Candidats <span>${cands.length}</span></h2><div class="cards">${cands.map(i => candCard(i, max)).join("")}</div>` + candSrcBlock(cands);
 }
 
 /* ---------- Présidentielle 2027 : carte des idées (#candidats-carte) ----------
