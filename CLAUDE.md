@@ -30,6 +30,8 @@ La même liseuse existe aussi comme Artifact sur claude.ai. Cette version PWA r�
 ## Vue Candidats
 
 - Onglet `#candidats` (à la place de « Mots » dans la barre ; le glossaire reste à `#mots`) : fiches dont la source commence par « Présidentielle » (`isCand`), une par candidat, n°00 = vue d'ensemble. Ces fiches sont hors du fil, des filtres de source et des pastilles « pas lu ».
+- Sous-onglet `#candidats-carte` (« Carte des idées », `viewCarte`/`drawCarte`) : calculé seulement à partir des fiches. La partie PROGRAMME est découpée en propositions (`**Thème**` puis liste, ou `**Thème** : texte`), rapprochées des idées de `IDEES` par mots-clés (regex sans accents, `p` = pour, `c` = contre ; les deux = nuancé). Recoupement entre deux candidats = idées à même position / idées où l'un des deux se prononce. La TIMELINE (`**date** : texte`, l'année se reporte) donne la grille Évolution. Pour une nouvelle idée commune : une ligne dans `IDEES`.
+- Boussole (avis d'accord / pas d'accord par idée) : `liseuse-boussole-v1`, seulement sur l'appareil ; badges « nouveau » : `liseuse-carte-v1`. Jamais de consigne de vote : concordance avec les avis de l'utilisateur uniquement.
 
 ## Google Sheet
 

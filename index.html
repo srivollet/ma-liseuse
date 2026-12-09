@@ -281,6 +281,98 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -.015em; margin: 0; }
 .cand-l { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .cand-l a { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-weight: 600; font-size: 13px; text-decoration: none; }
 .cand-l a:hover { border-color: var(--accent); color: var(--accent); }
+/* Candidats : sous-onglets Fiches / Carte des idées */
+.cseg { max-width: 420px; margin: -8px 0 18px; }
+.cseg a { display: inline-flex; align-items: center; justify-content: center; flex: 1; min-height: 40px; border-radius: 9px; font-weight: 600; font-size: 15px; color: var(--ink-2); text-decoration: none; }
+.cseg a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(21, 32, 43, .15); }
+/* Carte des idées */
+.hint { color: var(--ink-3); font-size: 13.5px; margin: 6px 0 12px; }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 600; font-size: inherit; cursor: pointer; text-decoration: underline; }
+.cfocus { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 -2px; scrollbar-width: none; }
+.cfocus::-webkit-scrollbar { display: none; }
+.cfocus button { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 13.5px; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.cfocus button[style]::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--cc); }
+.cfocus button.thin::after { content: "peu de données"; font-size: 10.5px; font-weight: 500; color: var(--ink-3); }
+.cfocus button[aria-pressed="true"] { border-color: var(--cc, var(--accent)); color: var(--ink); box-shadow: inset 0 0 0 1px var(--cc, var(--accent)); }
+.cfocus.small { margin-bottom: 4px; }
+.cnetbox { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 759px) { .cnetbox { grid-template-columns: 1fr; gap: 6px; } }
+.cnet { width: 100%; max-width: 420px; height: auto; display: block; margin: 0 auto; }
+.cnet .nl { stroke: var(--ink-3); stroke-linecap: round; }
+.cnet .nd { stroke: var(--t-pol); stroke-width: 1.5; stroke-dasharray: 4 4; stroke-opacity: .8; }
+.cnet .npct { font: 700 12.5px var(--f-mono); fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.cnet .nn { cursor: pointer; }
+.cnet .nn.off { opacity: .55; }
+.cnet .nn circle { stroke: var(--surface); stroke-width: 2.5; }
+.cnet .ni { font: 700 11.5px var(--f-display); fill: #fff; text-anchor: middle; pointer-events: none; }
+.cnet .nlab { font: 600 15px var(--f-display); fill: var(--ink); }
+.cside h3 { font-size: 15px; margin: 4px 0 8px; }
+.cprox { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cprox li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+.cprox .pb { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+.cprox .pb span { display: inline-flex; align-items: center; gap: 6px; }
+.cprox .pb span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--cc); }
+.cprox .pb b { margin-left: auto; font-family: var(--f-mono); font-weight: 500; font-size: 13px; }
+.cprox .bar { height: 6px; border-radius: 3px; background: var(--line); margin: 6px 0 5px; overflow: hidden; }
+.cprox .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.cprox small { display: block; color: var(--ink-3); font-size: 12.5px; line-height: 1.4; }
+.cprox small em { color: var(--t-pol); font-style: normal; }
+.cc { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap;
+  background: color-mix(in srgb, var(--cc) 16%, var(--surface)); color: color-mix(in srgb, var(--cc) 70%, var(--ink)); border: 1px solid color-mix(in srgb, var(--cc) 40%, transparent); }
+.cc.contre { background: transparent; border-style: dashed; text-decoration: line-through; text-decoration-thickness: 1px; }
+.cc.nuance { background: transparent; }
+.cc i { font-style: normal; font-size: 10px; text-decoration: none; background: var(--accent); color: var(--surface); border-radius: 999px; padding: 0 5px; }
+.legend .cc { margin-left: 4px; }
+/* Carte mentale : arbre avec traits de liaison */
+.mm { margin-top: 6px; }
+.mm-root { display: inline-flex; flex-direction: column; padding: 10px 16px; border-radius: 14px; background: var(--cover-ink); color: var(--cover-fg); font-weight: 700; font-size: 16px; }
+.mm-root small { font-weight: 500; font-size: 12px; opacity: .75; }
+.mm ul { list-style: none; margin: 0; padding: 0 0 0 14px; }
+.mm > ul { padding-left: 22px; }
+.mm li { position: relative; padding: 8px 0 0 18px; }
+.mm li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 2px solid var(--tc, var(--line)); }
+.mm li::after { content: ""; position: absolute; left: 0; top: 25px; width: 14px; border-top: 2px solid var(--tc, var(--line)); }
+.mm li:last-child::before { bottom: auto; height: 26px; }
+.mm-t { --tc: var(--ink-3); }
+.mm-th { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--tc) 14%, var(--surface)); border: 1.5px solid var(--tc); font-weight: 700; font-size: 14.5px; }
+.mm-th span { font-family: var(--f-mono); font-weight: 500; font-size: 11.5px; color: var(--ink-3); }
+.mm-i details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.mm-i.hot details { border-color: var(--hc); box-shadow: inset 3px 0 0 var(--hc); }
+.mm-i.dim details, .mm-det li.dim { opacity: .45; }
+.mm-i summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 9px 12px; cursor: pointer; }
+.mm-i summary::-webkit-details-marker { display: none; }
+.mm-lab { flex: 1 1 100%; font-weight: 600; font-size: 14.5px; line-height: 1.35; }
+.mm-who { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+.mm-n { font-family: var(--f-mono); font-size: 11.5px; color: var(--ink-3); }
+.mm-own .mm-lab { font-weight: 500; color: var(--ink-2); font-style: italic; }
+.bv { font-style: normal; font-size: 11px; font-weight: 700; margin-left: 8px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+.bv.y { background: var(--ok-soft); color: var(--ok); }
+.bv.n { background: var(--fav-soft); color: var(--fav); }
+.mm-det { border-top: 1px solid var(--line); padding: 8px 12px 12px; font-family: var(--f-read); font-size: 15.5px; line-height: 1.5; }
+.mm-det ul { padding: 0; }
+.mm-det li { padding: 6px 0; }
+.mm-det li::before, .mm-det li::after { display: none; }
+.mm-det a { color: var(--accent); font-family: var(--f-display); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.bous { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-family: var(--f-display); font-size: 13px; color: var(--ink-3); }
+.bous button { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-weight: 600; font-size: 13px; color: var(--ink-2); cursor: pointer; }
+.bous button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.bous button[data-bv$="|1"][aria-pressed="true"] { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.bous button[data-bv$="|-1"][aria-pressed="true"] { background: var(--fav-soft); border-color: var(--fav); color: var(--fav); }
+/* Évolution : grille candidats × mois */
+.cevo { display: grid; grid-template-columns: minmax(62px, 110px) repeat(var(--nm), minmax(0, 1fr)); align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; row-gap: 2px; }
+.cevo .mh { position: relative; text-align: center; font: 500 11px var(--f-mono); color: var(--ink-3); padding-bottom: 4px; }
+.cevo .mh i { position: absolute; left: 50%; top: -11px; transform: translateX(-50%); font-style: normal; font-size: 9px; }
+.cevo .mh.y { border-left: 1px solid var(--line); }
+.cevo .cn { display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; }
+.cevo .cn::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--cc); }
+.cevo .cd { height: 26px; border: 0; background: none; padding: 0; display: grid; place-items: center; border-radius: 6px; cursor: pointer; }
+.cevo .cd:not([data-cev=""]):hover, .cevo .cd.on { background: var(--accent-soft); }
+.cevo .cd i { width: var(--s); height: var(--s); border-radius: 50%; background: var(--cc); }
+.cevh { font-size: 15px; margin: 14px 0 6px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.cevh .linkbtn { font-size: 13px; }
+.cevl { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cevl li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 14px; line-height: 1.45; }
+.cevl a { color: var(--accent); text-decoration: none; font-weight: 700; }
 .pill { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 .pill.lu { background: var(--ok-soft); color: var(--ok); }
 .pill.alire { background: var(--term-soft); color: var(--term); }
@@ -1297,11 +1389,234 @@ function viewCandidats() {
   const list = S.issues.filter(i => isCand(i.source)).sort((a, b) => a.num - b.num);
   const ov = list.find(i => i.num === 0), cands = list.filter(i => i.num !== 0);
   const last = list.map(i => i.dateISO).filter(Boolean).sort().pop();
-  const head = `<div class="view-head"><div><h1>Présidentielle 2027</h1><p>Une fiche par candidat : synthèse, timeline, phrases chocs et programme, tirés des articles de ta base et remis à jour à chaque intégration. Ordre alphabétique, sans recommandation de vote.${last ? ` Mise à jour : ${esc(dayFr(last, { day: "numeric", month: "long", year: "numeric" }))}.` : ""}</p></div></div>`;
+  const head = `<div class="view-head"><div><h1>Présidentielle 2027</h1><p>Une fiche par candidat : synthèse, timeline, phrases chocs et programme, tirés des articles de ta base et remis à jour à chaque intégration. Ordre alphabétique, sans recommandation de vote.${last ? ` Mise à jour : ${esc(dayFr(last, { day: "numeric", month: "long", year: "numeric" }))}.` : ""}</p></div></div>` + candSeg("fiches");
   if (!list.length) return head + `<div class="empty">Les fiches candidats ne sont pas encore dans la liseuse. Elles arrivent avec la prochaine synchronisation.</div>`;
   const over = ov ? `<h2 class="group-title">Vue d'ensemble</h2><div class="cards">${candCard(ov)}</div>` : "";
   return head + over + `<h2 class="group-title">Candidats <span>${cands.length}</span></h2><div class="cards">${cands.map(candCard).join("")}</div>`;
 }
+
+/* ---------- Présidentielle 2027 : carte des idées (#candidats-carte) ----------
+   Tout vient des fiches candidats : la partie PROGRAMME donne les propositions, rapprochées par mots-clés d'une liste
+   d'idées communes (IDEES) ; la partie TIMELINE donne la chronologie. Recoupement entre deux candidats = idées où ils
+   prennent la même position / idées où l'un des deux prend position. Boussole : tes choix, gardés sur l'appareil. */
+const CTH = { pa: ["Pouvoir d'achat & salaires", "--t-eco"], ret: ["Retraites", "--t-soc"], bud: ["Budget, dette & impôts", "--t-just"], en: ["Énergie", "--t-env"],
+  ind: ["Industrie", "--t-sci"], eu: ["Europe, monde & défense", "--t-inter"], sec: ["Immigration & autorité", "--t-pol"], ecole: ["École & jeunesse", "--t-cult"],
+  num: ["Numérique", "--t-tech"], inst: ["Méthode & institutions", "--t-sante"], autres: ["Autres propositions", "--ink-3"] };
+const CTH_RX = [["ret", /retraite/], ["pa", /pouvoir d'achat|salaire|pension|travail/], ["bud", /budget|dette|impot|fiscal/], ["en", /energie|climat|ecolog/],
+  ["ind", /industri|economie/], ["eu", /europe|international|defense|ukraine|otan/], ["sec", /immigration|securite|autorite|justice/], ["ecole", /ecole|education|jeunesse/],
+  ["num", /numerique|\bia\b/], ["inst", /methode|institution|racisme|democratie/]];
+/* Idées communes : p = pour, c = contre (texte sans accents, en minuscules). Pour en ajouter une, il suffit d'une ligne. */
+const IDEES = [
+  { id: "net", t: "pa", l: "Plus de net sur la fiche de paie (baisse de CSG ou de cotisations)", p: /\bcsg\b|cotisations?/, c: /contre la baisse des cotisations/ },
+  { id: "smic", t: "pa", l: "Augmenter le SMIC", p: /smic\s*(\+|a\s*\d)|(hausse|augment\w*|revaloris\w*)[^.;]*smic/ },
+  { id: "index", t: "pa", l: "Protéger salaires et pensions de l'inflation", p: /index\w*[^.;]*inflation|desindexation|pension sous le smic/ },
+  { id: "tva0", t: "pa", l: "TVA réduite sur les produits de première nécessité", p: /tva[^.;]*(premiere necessite|alimentation)/ },
+  { id: "marges", t: "pa", l: "Encadrer les prix et les marges", p: /blocage des marges|encadr\w* (des )?(prix|marges)|prix de production/ },
+  { id: "partage", t: "pa", l: "Mieux partager la valeur (dividendes, participation)", p: /dividende|\bparticipation\b|interessement|partage de la valeur/ },
+  { id: "travail", t: "pa", l: "Travailler plus pour gagner plus", p: /35e heure|heures? supplementaires/ },
+  { id: "age", t: "ret", l: "Abaisser l'âge de départ (60-62 ans)", p: /\b6[02] ans\b/ },
+  { id: "capi", t: "ret", l: "Ajouter une part de capitalisation", p: /capitalisation/ },
+  { id: "regle", t: "bud", l: "Maîtriser la dette, « règle d'or » budgétaire", p: /regle d'or|(reduire|maitriser|lutter contre la hausse de) la dette|equilibrer (les|ses) comptes/ },
+  { id: "effdette", t: "bud", l: "Annuler ou geler une partie de la dette", p: /(annuler|geler|effac\w*|foutre au feu)[^.;]*dette/, c: /oppos\w*[^.;]*(effacement|annulation)/ },
+  { id: "taxe", t: "bud", l: "Taxer davantage les gros patrimoines et héritages", p: /patrimoine|heritage|\bisf\b|zucman|superprofit/ },
+  { id: "tvaen", t: "en", l: "Baisser la TVA sur l'énergie", p: /tva[^.;]*(energie|carburant|gaz|electricite)/ },
+  { id: "facture", t: "en", l: "Alléger la facture d'énergie des ménages", p: /cheque energie|facture d'energie/ },
+  { id: "nucl", t: "en", l: "Miser sur le nucléaire", p: /nucleaire/, c: /sorti\w* du nucleaire/ },
+  { id: "indus", t: "ind", l: "Réindustrialiser, produire en France", p: /reindustrialis|rapatrier|production (francaise|nationale)|produite en france|commande publique|usines?\b/ },
+  { id: "public", t: "ind", l: "Plus de contrôle public (nationalisations, pôle public)", p: /nationalis|pole public/ },
+  { id: "ue", t: "eu", l: "Changer ou contourner les règles européennes", p: /reforme[^.;]*\bue\b|regles europeennes|marche europeen|deroger/ },
+  { id: "ukr", t: "eu", l: "Continuer à soutenir l'Ukraine", p: /soutenir l'ukraine|frontieres de l'ukraine|formation et materiel/, c: /fin a toute aide|pas de nouvelles aides/ },
+  { id: "otan", t: "eu", l: "Prendre ses distances avec l'Otan", p: /sortie de l'otan|commandement integre[^.;]*erreur/, c: /rester dans l'otan/ },
+  { id: "armee", t: "eu", l: "Indépendance militaire, riposte, réserve", p: /independance militaire|reserve citoyenne|riposter|cyberattaque|rearm/ },
+  { id: "immig", t: "sec", l: "Durcir la politique migratoire", p: /immigration|\basile\b|\bvisas?\b|entree illegale|expuls/ },
+  { id: "autorite", t: "sec", l: "Restaurer l'autorité de l'État", p: /autorite de l'etat|ordre republicain/ },
+  { id: "ecole", t: "ecole", l: "Revaloriser l'école et les professeurs", p: /professeur|ecoles? normales?|voie professionnelle|lyceen|parcoursup|orientation/ },
+  { id: "ia", t: "num", l: "IA et numérique souverains", p: /\bia\b|data centers?|numerique|intelligence artificielle/ },
+  { id: "commune", t: "inst", l: "Candidature commune de la droite et du centre", p: /candidature commune|primaire|departage/ },
+  { id: "racisme", t: "inst", l: "Sanctionner le racisme et l'antisémitisme", p: /racis|antisemit|haine/ }
+];
+const CCOLORS = ["#2563eb", "#dc2626", "#059669", "#d97706", "#7c3aed", "#db2777", "#0891b2", "#65a30d", "#ea580c", "#4f46e5", "#0d9488", "#a16207"];
+const LCARTE = "liseuse-carte-v1", LBOUS = "liseuse-boussole-v1";
+const C = { focus: "", only: false, ev: "", open: new Set(), saved: false, seen: null, bous: {} };
+try { C.bous = JSON.parse(localStorage.getItem(LBOUS) || "{}") || {}; } catch (e) { C.bous = {}; }
+const cNorm = s => norm(String(s || "")).replace(/[’`]/g, "'");
+const mdTxt = s => String(s || "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+const mdHTML = s => esc(mdTxt(s)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*/g, "");
+const cShort = n => n.replace(/^\S+\s+/, "").replace(/^(de|d'|du|le)\s+(?=[A-ZÉ])/i, m => /^le/i.test(m) ? m : "");
+const cInit = n => n.split(/[\s-]+/).filter(w => /^[A-ZÉÈ]/.test(w)).map(w => w[0]).join("").slice(0, 3);
+function cTheme(label) { const n = cNorm(label); const f = CTH_RX.find(([, rx]) => rx.test(n)); return f ? f[0] : ""; }
+function cStance(I, t) {
+  const c = I.c && I.c.test(t), p = I.p.test(c ? t.replace(new RegExp(I.c.source, "g"), " ") : t);
+  return c && p ? "nuance" : c ? "contre" : p ? "pour" : "";
+}
+/* Propositions de la partie PROGRAMME : « **Thème** » seul (puis une liste) ou « **Thème** : texte » */
+function cProps(art) {
+  const out = []; let th = "";
+  const add = (txt, label) => { const t = cNorm(mdTxt(txt).replace(/\*/g, "")); if (t.length < 8 || /^(son programme|ses priorites)/.test(t)) return;
+    const ideas = {}; IDEES.forEach(I => { const s = cStance(I, t); if (s) ideas[I.id] = s; });
+    out.push({ txt, label, theme: cTheme(label) || (Object.keys(ideas)[0] ? IDEES.find(I => I.id === Object.keys(ideas)[0]).t : "autres"), ideas }); };
+  for (const b of art ? art.blocks : []) {
+    if (b.type === "ul") { b.items.forEach(x => add(x, th)); continue; }
+    const s = b.text.trim(); if (/^\[(lire|voir)/i.test(s) || /^\*[^*].*\*$/.test(s) || /:$/.test(s)) continue;
+    const m = s.match(/^\*\*(.+?)\*\*\s*(?::\s*(.*))?$/);
+    if (m) { th = m[1]; if (m[2]) add(m[2], th); } else add(s, th);
+  }
+  return out;
+}
+/* Chronologie : « **7 juillet** : … », l'année se reporte d'une ligne à l'autre */
+const SAISON = { printemps: 3, ete: 6, automne: 9, hiver: 0 };
+function cTimeline(iss) {
+  const art = iss.articles.find(a => /timeline/i.test(a.rubrique)); if (!art) return [];
+  let year = +(iss.dateISO || "").slice(0, 4) || new Date().getFullYear(); const out = [];
+  art.blocks.filter(b => b.type === "ul").flatMap(b => b.items).forEach(it => {
+    const m = it.match(/^\*\*(.+?)\*\*\s*:\s*(.*)$/); if (!m) return;
+    const d = cNorm(m[1]), y = d.match(/\b(20\d\d)\b/); if (y) year = +y[1];
+    const w = d.split(/[^a-z]+/), mo = w.map(x => MOIS.indexOf(x)).find(k => k >= 0) ?? w.map(x => SAISON[x]).find(k => k !== undefined);
+    if (mo === undefined) return;
+    const day = (d.match(/(\d{1,2})(?:er)?\s+[a-z]/) || [])[1] || "15";
+    out.push({ cand: iss.key, idx: art.idx, ym: `${year}-${String(mo + 1).padStart(2, "0")}`, sort: `${year}-${String(mo + 1).padStart(2, "0")}-${day.padStart(2, "0")}`, when: m[1], txt: m[2] });
+  });
+  return out;
+}
+function carteData() {
+  const list = S.issues.filter(i => isCand(i.source) && i.num !== 0).sort((a, b) => a.num - b.num);
+  const cands = list.map((iss, k) => {
+    const prog = iss.articles.find(a => /programme/i.test(a.rubrique)), props = cProps(prog), ideas = {};
+    props.forEach(p => Object.entries(p.ideas).forEach(([id, s]) => { const o = ideas[id]; ideas[id] = !o || o === s ? s : "nuance"; }));
+    return { key: iss.key, name: iss.month, short: cShort(iss.month), init: cInit(iss.month), color: CCOLORS[k % CCOLORS.length], iss, prog, props, ideas, tl: cTimeline(iss) };
+  });
+  const by = new Map(cands.map(c => [c.key, c]));
+  const pair = (a, b) => {
+    let same = 0, opp = 0, half = 0; const ids = new Set([...Object.keys(a.ideas), ...Object.keys(b.ideas)]), shared = [], diff = [];
+    ids.forEach(id => { const x = a.ideas[id], y = b.ideas[id]; if (!x || !y) return;
+      if (x === y && x !== "nuance") { same++; shared.push(id); } else if (x === "nuance" || y === "nuance") { half++; shared.push(id); } else { opp++; diff.push(id); } });
+    return { pct: ids.size ? Math.round(100 * (same + half / 2) / ids.size) : 0, n: ids.size, shared, diff };
+  };
+  return { cands, by, pair };
+}
+/* « Nouveau » : idée ou position apparue depuis ta première visite de la carte (gardé 3 semaines) */
+function carteSeen(D) {
+  if (!C.seen) { try { C.seen = JSON.parse(localStorage.getItem(LCARTE) || "null"); } catch (e) { C.seen = null; } }
+  const today = new Date().toISOString().slice(0, 10), first = !C.seen;
+  if (first) C.seen = { init: today, seen: {} };
+  let ch = first;
+  D.cands.forEach(c => Object.entries(c.ideas).forEach(([id, s]) => { const k = `${c.key}|${id}|${s}`; if (!C.seen.seen[k]) { C.seen.seen[k] = first ? "" : today; ch = true; } }));
+  if (ch) { try { localStorage.setItem(LCARTE, JSON.stringify(C.seen)); } catch (e) {} }
+  const lim = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10);
+  return (c, id) => { const d = C.seen.seen[`${c.key}|${id}|${c.ideas[id]}`]; return !!d && d > C.seen.init && d >= lim; };
+}
+const SIGN = { pour: "", contre: "≠ ", nuance: "~ " };
+const STXT = { pour: "pour", contre: "contre", nuance: "nuancé" };
+const ccChip = (c, s, isNew) => `<span class="cc ${s}" style="--cc:${c.color}" title="${esc(c.name)} : ${STXT[s]}">${SIGN[s]}${esc(c.short)}${isNew ? "<i>nouveau</i>" : ""}</span>`;
+
+function viewCarte() {
+  return `<div class="view-head"><div><h1>Carte des idées</h1><p>Les programmes des fiches candidats, rangés par thème et rapprochés idée par idée : qui propose quoi, qui se recoupe, qui s'oppose. Calculé à partir de ce que disent les fiches ; un candidat silencieux sur une idée n'est ni pour ni contre.</p></div></div>${candSeg("carte")}<div id="cartebody"></div>`;
+}
+const candSeg = on => `<nav class="seg cseg" aria-label="Candidats"><a href="#candidats" aria-current="${on === "fiches" ? "page" : "false"}">Fiches</a><a href="#candidats-carte" aria-current="${on === "carte" ? "page" : "false"}">Carte des idées</a></nav>`;
+function drawCarte() {
+  const box = document.getElementById("cartebody"); if (!box) return;
+  const D = carteData();
+  if (!D.cands.length) { box.innerHTML = `<div class="empty">Les fiches candidats ne sont pas encore dans la liseuse. Elles arrivent avec la prochaine synchronisation.</div>`; return; }
+  if (C.focus && !D.by.has(C.focus)) C.focus = "";
+  const isNew = carteSeen(D), F = D.by.get(C.focus);
+  const focusBar = `<div class="cfocus" role="group" aria-label="Mettre un candidat en avant"><button data-cfocus="" aria-pressed="${!C.focus}">Tous</button>${D.cands.map(c =>
+    `<button data-cfocus="${c.key}" style="--cc:${c.color}" aria-pressed="${C.focus === c.key}"${Object.keys(c.ideas).length < 3 ? ' class="thin" title="Fiche encore maigre : les % sont à prendre avec prudence"' : ""}>${esc(c.short)}</button>`).join("")}</div>`;
+  box.innerHTML = focusBar + carteNet(D, F) + carteTree(D, F, isNew) + carteBous(D) + carteEvol(D);
+}
+/* Réseau : un cercle de candidats, un trait par paire qui se recoupe (épaisseur = %) */
+function carteNet(D, F) {
+  const n = D.cands.length, W = 360, R = 118, cx = W / 2, cy = W / 2;
+  const pos = D.cands.map((c, k) => { const a = -Math.PI / 2 + 2 * Math.PI * k / n; return { c, a, x: cx + R * Math.cos(a), y: cy + R * Math.sin(a) }; });
+  const pairs = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) pairs.push({ A: pos[i], B: pos[j], ...D.pair(pos[i].c, pos[j].c) });
+  let lines = "";
+  for (const p of pairs) {
+    const inF = F && (p.A.c === F || p.B.c === F);
+    if (p.pct > 0 && (!F || inF)) lines += `<line x1="${p.A.x.toFixed(1)}" y1="${p.A.y.toFixed(1)}" x2="${p.B.x.toFixed(1)}" y2="${p.B.y.toFixed(1)}" class="nl" stroke-width="${(1 + p.pct / 14).toFixed(1)}" stroke-opacity="${(F ? .9 : .2 + p.pct / 130).toFixed(2)}"${inF ? ` stroke="${(p.A.c === F ? p.B : p.A).c.color}"` : ""}/>`;
+    if (F && inF && p.diff.length) lines += `<line x1="${p.A.x.toFixed(1)}" y1="${p.A.y.toFixed(1)}" x2="${p.B.x.toFixed(1)}" y2="${p.B.y.toFixed(1)}" class="nd"/>`;
+    if (F && inF && p.pct > 0) { const o = p.A.c === F ? p.B : p.A, mx = F === p.A.c ? p.A.x + (o.x - p.A.x) * .62 : p.B.x + (o.x - p.B.x) * .62, my = F === p.A.c ? p.A.y + (o.y - p.A.y) * .62 : p.B.y + (o.y - p.B.y) * .62;
+      lines += `<text x="${mx.toFixed(1)}" y="${(my + 4).toFixed(1)}" class="npct">${p.pct} %</text>`; }
+  }
+  const nodes = pos.map(({ c, a, x, y }) => {
+    const lx = cx + (R + 26) * Math.cos(a), ly = cy + (R + 26) * Math.sin(a), anc = Math.abs(Math.cos(a)) < .3 ? "middle" : Math.cos(a) > 0 ? "start" : "end";
+    return `<g class="nn${F && F !== c ? " off" : ""}" data-cfocus="${F === c ? "" : c.key}" role="button" tabindex="0" aria-label="${esc(c.name)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${F === c ? 19 : 15}" fill="${c.color}"/><text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" class="ni">${esc(c.init)}</text><text x="${lx.toFixed(1)}" y="${(ly + (Math.sin(a) > .3 ? 10 : Math.sin(a) < -.3 ? -2 : 4)).toFixed(1)}" text-anchor="${anc}" class="nlab">${esc(c.short)}</text></g>`;
+  }).join("");
+  const svg = `<svg class="cnet" viewBox="-40 -10 ${W + 80} ${W + 20}" role="img" aria-label="Proximités entre candidats">${lines}${nodes}</svg>`;
+  const lab = id => esc((IDEES.find(I => I.id === id) || {}).l || id);
+  let side;
+  if (F) {
+    const rows = D.cands.filter(c => c !== F).map(c => ({ c, ...D.pair(F, c) })).sort((a, b) => b.pct - a.pct || a.diff.length - b.diff.length);
+    side = `<h3>Proches de ${esc(F.name)}</h3><ol class="cprox">${rows.map(r => `<li><div class="pb"><span style="--cc:${r.c.color}">${esc(r.c.short)}</span><b>${r.pct} %</b></div><div class="bar"><i style="width:${r.pct}%;background:${r.c.color}"></i></div>
+      <small>${r.shared.length ? `En commun : ${r.shared.map(lab).join(" · ")}` : "Aucune idée en commun dans les fiches"}${r.diff.length ? `<br><em>S'opposent sur : ${r.diff.map(lab).join(" · ")}</em>` : ""}</small></li>`).join("")}</ol>`;
+  } else {
+    const top = pairs.filter(p => p.pct > 0).sort((a, b) => b.pct - a.pct || b.shared.length - a.shared.length).slice(0, 6);
+    side = `<h3>Les duos qui se recoupent le plus</h3>${top.length ? `<ol class="cprox">${top.map(p => `<li><div class="pb"><span style="--cc:${p.A.c.color}">${esc(p.A.c.short)}</span> &amp; <span style="--cc:${p.B.c.color}">${esc(p.B.c.short)}</span><b>${p.pct} %</b></div><div class="bar"><i style="width:${p.pct}%"></i></div><small>En commun : ${p.shared.map(lab).join(" · ")}</small></li>`).join("")}</ol>` : `<p class="hint">Pas encore d'idée commune repérée.</p>`}
+      <p class="hint">Touche un candidat pour voir ses recoupements et ses désaccords (traits rouges en pointillés).</p>`;
+  }
+  return `<h2 class="group-title">Proximités <span>% d'idées en commun</span></h2><div class="cnetbox">${svg}<div class="cside">${side}</div></div>`;
+}
+/* Carte mentale : thèmes → idées → candidats */
+function carteTree(D, F, isNew) {
+  const used = IDEES.filter(I => D.cands.some(c => c.ideas[I.id]));
+  const shared = used.filter(I => D.cands.filter(c => c.ideas[I.id]).length > 1).length;
+  const themes = Object.keys(CTH).map(t => {
+    let ideas = used.filter(I => I.t === t).map(I => ({ I, who: D.cands.filter(c => c.ideas[I.id]) })).sort((a, b) => b.who.length - a.who.length);
+    let own = D.cands.flatMap(c => c.props.filter(p => !Object.keys(p.ideas).length && p.theme === t).map(p => ({ c, p })));
+    if (F && C.only) { ideas = ideas.filter(x => F.ideas[x.I.id]); own = own.filter(x => x.c === F); }
+    if (!ideas.length && !own.length) return "";
+    const li = ideas.map(({ I, who }) => {
+      const mine = F && F.ideas[I.id], b = C.bous[I.id] || 0;
+      const det = who.map(c => `<li><span class="cc ${c.ideas[I.id]}" style="--cc:${c.color}">${SIGN[c.ideas[I.id]]}${esc(c.short)}</span> ${c.props.filter(p => p.ideas[I.id]).map(p => mdHTML(p.txt)).join(" ")} <a href="#n${c.key}-${c.prog.idx}">Fiche →</a></li>`).join("");
+      return `<li class="mm-i${F && !mine ? " dim" : ""}${mine ? " hot" : ""}"${mine ? ` style="--hc:${F.color}"` : ""}><details data-idea="${I.id}"${C.open.has(I.id) ? " open" : ""}><summary><span class="mm-lab">${esc(I.l)}${b ? `<em class="bv${b > 0 ? " y" : " n"}">${b > 0 ? "d'accord" : "pas d'accord"}</em>` : ""}</span>
+        <span class="mm-who">${who.map(c => ccChip(c, c.ideas[I.id], isNew(c, I.id))).join("")}</span><span class="mm-n" title="Candidats qui en parlent">${who.length}/${D.cands.length}</span></summary>
+        <div class="mm-det"><ul>${det}</ul><div class="bous" role="group" aria-label="Ton avis sur cette idée"><span>Ton avis :</span><button data-bv="${I.id}|1" aria-pressed="${b > 0}">D'accord</button><button data-bv="${I.id}|0" aria-pressed="${!b}">Sans avis</button><button data-bv="${I.id}|-1" aria-pressed="${b < 0}">Pas d'accord</button></div></div></details></li>`;
+    }).join("");
+    const ownLi = own.length ? `<li class="mm-i mm-own"><details data-idea="own-${t}"${C.open.has("own-" + t) ? " open" : ""}><summary><span class="mm-lab">Propositions propres à un candidat</span><span class="mm-who">${[...new Set(own.map(x => x.c))].map(c => ccChip(c, "pour")).join("")}</span><span class="mm-n">${own.length}</span></summary>
+      <div class="mm-det"><ul>${own.map(({ c, p }) => `<li class="${F && F !== c ? "dim" : ""}"><span class="cc pour" style="--cc:${c.color}">${esc(c.short)}</span> ${mdHTML(p.txt)} <a href="#n${c.key}-${c.prog.idx}">Fiche →</a></li>`).join("")}</ul></div></details></li>` : "";
+    return `<li class="mm-t" style="--tc:var(${CTH[t][1]})"><div class="mm-th">${esc(CTH[t][0])} <span>${ideas.length + (own.length ? 1 : 0)}</span></div><ul>${li}${ownLi}</ul></li>`;
+  }).join("");
+  const tools = F ? `<div class="cfocus small"><button data-conly aria-pressed="${C.only}">Seulement les idées de ${esc(F.short)}</button></div>` : "";
+  return `<h2 class="group-title">Carte mentale <span>${used.length} idées · ${shared} partagées</span></h2>
+    <p class="hint legend">Touche une idée pour lire les propositions exactes et donner ton avis. <span class="cc pour" style="--cc:var(--ink-3)">pour</span> <span class="cc contre" style="--cc:var(--ink-3)">≠ contre</span> <span class="cc nuance" style="--cc:var(--ink-3)">~ nuancé</span></p>${tools}
+    <div class="mm"><div class="mm-root">Présidentielle 2027<small>${D.cands.length} candidats</small></div><ul>${themes}</ul></div>`;
+}
+/* Boussole : concordance entre tes avis et les positions des candidats */
+function carteBous(D) {
+  const ids = Object.keys(C.bous).filter(id => C.bous[id] && IDEES.some(I => I.id === id));
+  const head = `<h2 class="group-title">Ta boussole <span>${ids.length} avis</span></h2>`;
+  if (!ids.length) return head + `<div class="empty">Ouvre une idée de la carte et dis si tu es d'accord ou pas : la boussole calcule ici, candidat par candidat, la part de leurs positions qui rejoignent les tiennes. Tes avis restent sur cet appareil.</div>`;
+  const rows = D.cands.map(c => {
+    let ok = 0, n = 0; ids.forEach(id => { const s = c.ideas[id]; if (!s) return; n++; const v = C.bous[id] * (s === "pour" ? 1 : s === "contre" ? -1 : 0); ok += v > 0 ? 1 : v === 0 ? .5 : 0; });
+    return { c, n, pct: n ? Math.round(100 * ok / n) : -1 };
+  }).sort((a, b) => b.pct - a.pct || b.n - a.n);
+  return head + `<ol class="cprox bous-l">${rows.map(r => `<li><div class="pb"><span style="--cc:${r.c.color}">${esc(r.c.name)}</span><b>${r.pct < 0 ? "–" : r.pct + " %"}</b></div><div class="bar"><i style="width:${Math.max(0, r.pct)}%;background:${r.c.color}"></i></div><small>${r.n ? `Se prononce sur ${r.n} de tes ${ids.length} idées${r.n < 3 ? " : encore trop peu pour conclure" : ""}` : "Ne se prononce sur aucune de tes idées dans les fiches"}</small></li>`).join("")}</ol>
+    <p class="hint">Concordance = positions qui rejoignent tes avis (une position nuancée compte pour moitié), sur les idées où le candidat se prononce. Un outil pour t'orienter dans les fiches, pas une consigne de vote. <button class="linkbtn" data-bvreset>Effacer mes avis</button></p>`;
+}
+/* Évolution : une ligne par candidat, un point par mois où sa fiche note un événement */
+function carteEvol(D) {
+  const now = new Date(), months = [];
+  for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`); }
+  const ini = ym => ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"][+ym.slice(5) - 1];
+  const all = D.cands.flatMap(c => c.tl);
+  const grid = `<div class="cevo" style="--nm:${months.length}"><span></span>${months.map(m => `<span class="mh${m.endsWith("-01") ? " y" : ""}" title="${m}">${ini(m)}${m.endsWith("-01") ? `<i>${m.slice(0, 4)}</i>` : ""}</span>`).join("")}
+    ${D.cands.map(c => `<span class="cn" style="--cc:${c.color}">${esc(c.short)}</span>${months.map(m => { const n = c.tl.filter(e => e.ym === m).length, k = `${c.key}|${m}`;
+      return `<button class="cd${C.ev === k ? " on" : ""}" data-cev="${n ? k : ""}" ${n ? `aria-label="${esc(c.short)}, ${m} : ${n} événement${n > 1 ? "s" : ""}"` : 'tabindex="-1" aria-hidden="true"'}>${n ? `<i style="--cc:${c.color};--s:${6 + 3 * Math.min(n, 4)}px"></i>` : ""}</button>`; }).join("")}`).join("")}</div>`;
+  const [ek, em] = C.ev.split("|");
+  const evs = (C.ev ? all.filter(e => e.cand === ek && e.ym === em) : all).sort((a, b) => b.sort.localeCompare(a.sort)).slice(0, C.ev ? 50 : 10);
+  const list = `<ul class="cevl">${evs.map(e => { const c = D.by.get(e.cand); return `<li><span class="cc pour" style="--cc:${c.color}">${esc(c.short)}</span> <b>${mdHTML(e.when)}</b> ${mdHTML(e.txt)} <a href="#n${e.cand}-${e.idx}">→</a></li>`; }).join("")}</ul>`;
+  return `<h2 class="group-title">Évolution <span>12 derniers mois</span></h2><p class="hint">Un point par mois où la timeline du candidat note un événement (plus il est gros, plus il y en a). Touche un point pour les lire.</p>${grid}
+    <h3 class="cevh">${C.ev ? `${esc(D.by.get(ek).name)} · ${esc(dayFr(em + "-01", { month: "long", year: "numeric" }))} <button class="linkbtn" data-cev="">Tout revoir</button>` : "Derniers événements"}</h3>${list}`;
+}
+function carteClick(e) {
+  if (!document.getElementById("cartebody")) return false;
+  const f = e.target.closest("[data-cfocus]"); if (f) { C.focus = f.dataset.cfocus; C.only = C.only && !!C.focus; drawCarte(); return true; }
+  if (e.target.closest("[data-conly]")) { C.only = !C.only; drawCarte(); return true; }
+  const bv = e.target.closest("[data-bv]"); if (bv) { const [id, v] = bv.dataset.bv.split("|"); if (+v) C.bous[id] = +v; else delete C.bous[id]; C.open.add(id); try { localStorage.setItem(LBOUS, JSON.stringify(C.bous)); } catch (err) {} drawCarte(); return true; }
+  if (e.target.closest("[data-bvreset]")) { C.bous = {}; try { localStorage.removeItem(LBOUS); } catch (err) {} drawCarte(); return true; }
+  const ev = e.target.closest("[data-cev]"); if (ev) { const k = ev.dataset.cev; if (!k && ev.classList.contains("cd")) return true; C.ev = C.ev === k ? "" : k; drawCarte(); return true; }
+  return false;
+}
+document.addEventListener("toggle", e => { const d = e.target; if (d.matches && d.matches("details[data-idea]")) { if (d.open) C.open.add(d.dataset.idea); else C.open.delete(d.dataset.idea); } }, true);
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("g[data-cfocus]")) { e.preventDefault(); C.focus = e.target.dataset.cfocus; drawCarte(); } });
 
 /* ---------- Challenge de l'organisation : Google Doc lu en direct à chaque ouverture ---------- */
 const CHAL_DOC = "1kWEXFoFBYya9M1VQxxiOKIvFpsnw94BXyDMFPqp7nVE", LCH = "liseuse-challenge-v1", LMT = "liseuse-medium-titres-v1";
@@ -1583,6 +1898,7 @@ function parseHash() {
   if ((m = h.match(/^n([a-z]*\d+)(?:-(\d+|breves))?$/))) return { view: "issue", key: m[1], part: m[2] || "" };
   if ((m = h.match(/^theme-([a-z0-9-]+)$/))) return { view: "themes", theme: m[1] };
   if (h === "cinema-jour") return { view: "cinema" }; /* ancienne adresse de la vue du jour */
+  if (h === "candidats-carte") return { view: "candidats", sub: "carte" };
   if (["themes", "mots", "candidats", "suivi", "favoris", "cinema", "challenge"].includes(h)) return { view: h };
   return { view: "bibliotheque" };
 }
@@ -1616,7 +1932,7 @@ function render(scroll = true) {
     if (r.theme) { const t = THEMES.find(x => x[1] === r.theme); S.theme = t ? t[0] : (S.arts.find(a => themeSlug(a.theme) === r.theme) || {}).theme || ""; }
     app.innerHTML = viewThemes();
   } else if (r.view === "mots") app.innerHTML = viewWords();
-  else if (r.view === "candidats") app.innerHTML = viewCandidats();
+  else if (r.view === "candidats") { if (r.sub) { document.title = "Carte des idées · Ma liseuse"; app.innerHTML = viewCarte(); drawCarte(); } else app.innerHTML = viewCandidats(); }
   else if (r.view === "challenge") { document.title = "Challenge organisation · Ma liseuse"; app.innerHTML = viewChallenge(); loadChallenge(); }
   else if (r.view === "suivi") app.innerHTML = viewSuivi();
   else if (r.view === "favoris") app.innerHTML = viewFavoris();
@@ -1711,6 +2027,7 @@ function closeAa() { if (aasheet.hidden) return; aasheet.hidden = true; if (card
 
 document.addEventListener("click", e => {
   if (cineClick(e)) return;
+  if (carteClick(e)) return;
   const t = e.target.closest(".term"); if (t) { e.preventDefault(); openCard(t); return; }
   if (e.target.closest("#dcx")) { closeCard(); return; }
   if (e.target === bg) { closeCard(); closeToc(); closeAa(); return; }
