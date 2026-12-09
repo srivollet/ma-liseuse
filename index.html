@@ -592,6 +592,35 @@ body.reading main { padding-top: 0; }
 .aa-opts .f-sepia { background: #f8f2e6; color: #3b2f22; }
 .aa-opts .f-dark { background: #171e26; color: #e8edf2; }
 /* Bouton Apparence dans l'en-tête (toutes les vues) */
+/* Menu des sources : bouton ☰ et panneau glissant (mobile) ; panneau de gauche sur la page Numéros (ordinateur) */
+.navbtn { flex: none; width: 40px; height: 40px; margin-left: -8px; border: 0; border-radius: 20px; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--ink); }
+.navbtn:hover { background: var(--bg); }
+.navbtn svg { width: 22px; height: 22px; }
+.navsheet { position: fixed; z-index: 40; top: 0; bottom: 0; left: 0; width: min(300px, 84vw); overflow: auto; background: var(--surface); box-shadow: var(--shadow);
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 16px) max(12px, env(safe-area-inset-left, 0px)); animation: navin .18s ease-out; }
+@keyframes navin { from { transform: translateX(-100%); } }
+.nav-h { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 10px 8px; font-size: 18px; }
+.nav-n { margin: 14px 8px 0; font-size: 12.5px; color: var(--ink-3); }
+.srclist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.srclist button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent; font-weight: 600; font-size: 16px; color: var(--ink-2); text-align: left; cursor: pointer; }
+.srclist button:hover { background: var(--bg); color: var(--ink); }
+.srclist button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.srclist .nlu { flex: none; }
+.srcpill { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14.5px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.srcpill svg { width: 18px; height: 18px; flex: none; }
+.srcpill b { color: var(--ink); font-weight: 700; }
+.srcx { margin: -4px -6px -4px 2px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--bg); font-size: 12px; color: var(--ink-3); }
+.srcpanel { display: none; }
+@media (max-width: 859px) { .top .wrap { gap: 10px; } }
+@media (max-width: 400px) { .top .wrap { gap: 4px; } .navbtn { width: 36px; margin-left: -6px; } .brand { font-size: 17px; gap: 6px; } }
+@media (min-width: 860px) {
+  .navbtn, .srcpill { display: none; }
+  .libwrap { display: grid; grid-template-columns: 210px minmax(0, 720px); gap: 36px; justify-content: center; align-items: start; }
+  .libwrap .lib { margin: 0; }
+  .srcpanel { display: block; position: sticky; top: calc(var(--header-h) + 20px); }
+  .srcpanel h2 { margin: 6px 12px 10px; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); }
+  .srcpanel .srclist button { min-height: 40px; font-size: 15px; }
+}
 .themebtn { flex: none; width: 40px; height: 40px; border: 0; border-radius: 20px; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--ink-2); }
 .themebtn:hover { background: var(--bg); color: var(--ink); }
 .themebtn svg { width: 21px; height: 21px; }
@@ -600,6 +629,7 @@ body.reading main { padding-top: 0; }
 
 <header class="top">
   <div class="wrap">
+    <button class="navbtn" type="button" data-opennav aria-label="Filtrer les sources" aria-expanded="false" aria-controls="navsheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <a class="brand" href="#bibliotheque"><span class="eps">ε</span>Ma liseuse<span class="nlu" id="nlu" hidden></span></a>
     <nav class="tabs" aria-label="Sections">
       <a class="tab" href="#bibliotheque" data-tab="bibliotheque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><path d="M17.5 5.5l3 14"/></svg>Numéros</a>
@@ -624,6 +654,7 @@ body.reading main { padding-top: 0; }
 </div>
 <div class="tocsheet" id="tocsheet" role="dialog" aria-label="Sommaire" hidden></div>
 <div class="tocsheet aasheet" id="aasheet" role="dialog" aria-labelledby="aatitle" hidden></div>
+<div class="navsheet" id="navsheet" role="dialog" aria-labelledby="navtitle" hidden></div>
 
 <script src="config.js"></script>
 <script src="google.js"></script>
@@ -1166,7 +1197,9 @@ function resumeHTML() {
     ${progressHTML(iss)}
     <span class="btn">Continuer la lecture</span></a>`;
 }
-const segBar = () => `<div class="seg" role="group" aria-label="Source">${["", ...SOURCES].map(x => `<button data-src="${esc(x)}" aria-pressed="${S.src === x}">${x ? esc(srcName(x)) : "Tout"}${nluHTML(x)}</button>`).join("")}</div>`;
+/* Filtre de source : liste du menu (mobile, bouton ☰ en haut à gauche) et du panneau de gauche (ordinateur, page Numéros) */
+const srcList = () => `<ul class="srclist" role="list">${["", ...SOURCES].map(x => `<li><button type="button" data-src="${esc(x)}" aria-pressed="${S.src === x}"><span>${x ? esc(srcName(x)) : "Tout"}</span>${nluHTML(x)}</button></li>`).join("")}</ul>`;
+const srcPill = () => `<button type="button" class="srcpill" data-opennav aria-controls="navsheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Source : <b>${S.src ? esc(srcName(S.src)) : "Tout"}</b>${S.src ? `<span class="srcx" data-src="" role="button" aria-label="Revenir à toutes les sources">✕</span>` : ""}</button>`;
 /* Accueil : un seul fil, toutes sources, du plus récent au plus ancien, groupé par semaine */
 const WEEKS_FIRST = 2, WEEKS_MORE = 4;
 /* Sources absentes du fil « Tout » (mensuel) : on les retrouve avec leur bouton de filtre */
@@ -1183,10 +1216,10 @@ function viewLibrary() {
     + (weeks.length > shown.length ? `<button class="more" data-more="weeks">Voir les ${monthly ? "mois plus anciens" : "semaines plus anciennes"}</button>` : "");
   const alert = FX.state === "local" || FX.state === "err";
   const chal = S.src === "Medium" ? `<a class="chcard" href="#challenge"><span class="r-top">Synthèse · mise à jour à chaque lot d'articles</span><span class="r-title">Challenge organisation</span><span class="chsub">Ce que les articles Medium confirment ou remettent en cause dans notre organisation Engineering, et les recommandations.</span></a>` : "";
-  return `<div class="lib"><div class="favnote" id="storeerr"${storeErr ? "" : " hidden"}><span class="dotsync err"></span><span>Stockage de l'appareil plein ou bloqué : certaines données n'ont pas pu être gardées. Reste connecté à Google pour ne rien perdre.</span></div>${alert ? fxNoteHTML() : ""}${resumeHTML()}${SOURCES.length > 1 ? segBar() : ""}${chal}
+  return `<div class="libwrap">${SOURCES.length > 1 ? `<aside class="srcpanel" aria-labelledby="srcpanelt"><h2 id="srcpanelt">Sources</h2>${srcList()}</aside>` : ""}<div class="lib"><div class="favnote" id="storeerr"${storeErr ? "" : " hidden"}><span class="dotsync err"></span><span>Stockage de l'appareil plein ou bloqué : certaines données n'ont pas pu être gardées. Reste connecté à Google pour ne rien perdre.</span></div>${alert ? fxNoteHTML() : ""}${resumeHTML()}${SOURCES.length > 1 ? srcPill() : ""}${chal}
   ${topToggle(syncBtnHTML())}
   ${shelves || `<div class="empty">${topActive() ? `Aucun numéro avec un article à ${SC.seuil} % ou plus pour cette source.` : "Aucun numéro pour cette source."}</div>`}
-  ${alert ? "" : `<div class="libfoot">${fxNoteHTML()}</div>`}</div>`;
+  ${alert ? "" : `<div class="libfoot">${fxNoteHTML()}</div>`}</div></div>`;
 }
 
 /* ---------- Page d'un numéro : couverture + sommaire ---------- */
@@ -1951,7 +1984,7 @@ function parseHash() {
 }
 function setReading(on) { document.body.classList.toggle("reading", on); if (!on) document.body.classList.remove("chrome-off"); }
 function render(scroll = true) {
-  const r = parseHash(); closeCard(); closeToc(); closeAa(); updUnread();
+  const r = parseHash(); closeCard(); closeToc(); closeAa(); closeNav(); updUnread();
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-current", t.dataset.tab === (r.view === "issue" || r.view === "challenge" ? "bibliotheque" : r.view) ? "page" : "false"));
   if (spy) { spy.disconnect(); spy = null; }
   if (r.view === "issue") {
@@ -2071,13 +2104,33 @@ function openToc() {
 function closeToc() { if (tocsheet.hidden) return; tocsheet.hidden = true; if (card.hidden && aasheet.hidden) bg.hidden = true; }
 function openAa() { closeToc(); aasheet.innerHTML = aaHTML(); aasheet.hidden = false; bg.hidden = false; }
 function closeAa() { if (aasheet.hidden) return; aasheet.hidden = true; if (card.hidden && tocsheet.hidden) bg.hidden = true; }
+/* Menu des sources (mobile) : panneau qui glisse depuis la gauche */
+const navsheet = document.getElementById("navsheet");
+const SRC_VIEWS = ["bibliotheque", "themes", "favoris"];
+function openNav() {
+  closeCard(); closeToc(); closeAa();
+  navsheet.innerHTML = `<div class="nav-h"><b id="navtitle">Sources</b><button type="button" class="dc-x" id="navx" aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2L2 12"/></svg></button></div>${srcList()}<p class="nav-n">Le filtre s'applique aux numéros, aux thèmes et aux favoris. Le chiffre : articles pas encore lus.</p>`;
+  navsheet.hidden = false; bg.hidden = false;
+  document.querySelectorAll(".navbtn").forEach(b => b.setAttribute("aria-expanded", "true"));
+  const on = navsheet.querySelector('[aria-pressed="true"]') || navsheet.querySelector("button[data-src]"); if (on) on.focus({ preventScroll: true });
+}
+function closeNav() {
+  if (navsheet.hidden) return; navsheet.hidden = true;
+  if (card.hidden && tocsheet.hidden && aasheet.hidden) bg.hidden = true;
+  document.querySelectorAll(".navbtn").forEach(b => b.setAttribute("aria-expanded", "false"));
+}
 
 document.addEventListener("click", e => {
   if (cineClick(e)) return;
   if (carteClick(e)) return;
   const t = e.target.closest(".term"); if (t) { e.preventDefault(); openCard(t); return; }
   if (e.target.closest("#dcx")) { closeCard(); return; }
-  if (e.target === bg) { closeCard(); closeToc(); closeAa(); return; }
+  if (e.target === bg) { closeCard(); closeToc(); closeAa(); closeNav(); return; }
+  if (e.target.closest("#navx")) { closeNav(); return; }
+  /* Choix d'une source : depuis une page sans filtre (candidats, cinéma, lecture…), on revient aux numéros */
+  const ns = e.target.closest("#navsheet [data-src], .srcpanel [data-src], .srcx"); if (ns) { e.stopPropagation(); S.src = ns.dataset.src; closeNav();
+    if (!SRC_VIEWS.includes(parseHash().view)) location.hash = "#bibliotheque"; else { render(false); window.scrollTo(0, 0); } return; }
+  if (e.target.closest("[data-opennav]")) { if (navsheet.hidden) openNav(); else closeNav(); return; }
   if (e.target.closest("#opentoc")) { openToc(); return; }
   if (e.target.closest("#openaa")) { openAa(); return; }
   if (e.target.closest("#opentheme")) { toggleTheme(); return; }
@@ -2104,7 +2157,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-ftog]")) { e.preventDefault(); e.target.click(); return; }
-  if (e.key === "Escape") { closeCard(); closeToc(); closeAa(); }
+  if (e.key === "Escape") { const nav = !navsheet.hidden; closeCard(); closeToc(); closeAa(); closeNav(); if (nav) { const b = document.querySelector(".navbtn"); if (b) b.focus(); } }
   if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && document.body.classList.contains("reading") && !e.target.closest("input, textarea, select") && !e.metaKey && !e.altKey && !e.ctrlKey) {
     const l = document.querySelector(`[data-swipe="${e.key === "ArrowLeft" ? "prev" : "next"}"]`); if (l) location.hash = l.getAttribute("href");
   }

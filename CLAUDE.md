@@ -27,6 +27,10 @@ La même liseuse existe aussi comme Artifact sur claude.ai. Cette version PWA r�
 - Textes de l'interface, commentaires et docs en **français**, tutoiement.
 - Cible principale : Safari iOS en mode standalone (écran d'accueil). Tester aussi à 375 px de large.
 
+## Filtre de source
+
+- `S.src` (Numéros, Thèmes, Favoris). Mobile : bouton ☰ en haut à gauche (`openNav`/`closeNav`, panneau `#navsheet`) et pastille « Source : … » en tête des Numéros ; ordinateur (≥ 860 px) : panneau de gauche `.srcpanel` sur la page Numéros. Même liste partout : `srcList()`. Choisir une source depuis une page sans filtre ramène aux Numéros.
+
 ## Vue Candidats
 
 - Onglet `#candidats` (à la place de « Mots » dans la barre ; le glossaire reste à `#mots`) : fiches dont la source commence par « Présidentielle » (`isCand`), une par candidat, n°00 = vue d'ensemble. Ces fiches sont hors du fil, des filtres de source et des pastilles « pas lu ».
