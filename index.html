@@ -816,6 +816,7 @@ function parseIssue(md, entry) {
     art.link = lk ? lk[1] : (issue.source === "Epsiloon" ? "https://www.epsiloon.com/compte/reader.html" : "");
     art.dateISO = issue.dateISO || frDate(issue.date);
     parseClair(quote, art);
+    if (!art.clair) takeBref(art);
     art.text = plain([art.title, art.rubrique, art.sub, art.src, ...art.blocks.flatMap(b => b.items || [b.text]), art.clair, art.researchers, art.author].join(" \n "));
     issue.articles.push(art);
   }
@@ -834,6 +835,15 @@ function toBlocks(lines) {
     list = null; para.push(l);
   }
   flush(); return out;
+}
+/* Sans bloc « En clair » (Face à Face…), le paragraphe « **En bref** » monte en tête de l'article à sa place */
+function takeBref(art) {
+  const rx = /^\*\*En bref\s*:?\*\*\s*[:—–-]?\s*/i, i = art.blocks.findIndex(b => b.type === "p" && rx.test(b.text));
+  if (i < 0) return;
+  let t = art.blocks[i].text.replace(rx, "").trim(), n = 1;
+  if (!t && art.blocks[i + 1] && art.blocks[i + 1].type === "p") { t = art.blocks[i + 1].text; n = 2; }
+  if (!t) return;
+  art.clair = t; art.blocks.splice(i, n);
 }
 function parseClair(q, art) {
   const txt = q.join("\n");
