@@ -474,6 +474,12 @@ mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding
 .resume .r-title { font-family: var(--f-read); font-size: 22px; font-weight: 500; line-height: 1.2; text-wrap: balance; }
 .resume .progress { margin: 0; }
 .resume .btn, .btn-main { align-self: flex-start; padding: 11px 18px; border-radius: 999px; background: var(--accent); color: var(--surface); font-weight: 700; font-size: 15px; text-decoration: none; }
+.edbar { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 10px; padding-bottom: 2px; scrollbar-width: none; }
+.edbar::-webkit-scrollbar { display: none; }
+.edbar button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 14px; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.edbar button b { font-weight: 500; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.edbar button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.edbar button[aria-pressed="true"] b { color: var(--accent); }
 .seg { display: flex; gap: 4px; padding: 4px; margin: 0 0 4px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
 .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 1; min-width: 0; min-height: 40px; border: 0; border-radius: 9px; background: transparent; font-weight: 600; font-size: 15px; color: var(--ink-2); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(21, 32, 43, .15); }
@@ -727,9 +733,19 @@ const HIDDEN_SRC = new Set(["Ciné", "Cine", "Cinéma"]);
 /* Fiches candidats de la présidentielle : vue Candidats, hors du fil, des filtres de source et des pastilles « pas lu » */
 const isCand = src => /^presidentielle/.test(norm(src || ""));
 const norm = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-/* Famille d'une source : « Epsiloon hors-série » → Epsiloon, « Brief.me Panorama » → Brief.me (un seul filtre par famille) */
+/* Famille d'une source : « Epsiloon hors-série » → Epsiloon ; Brief.me, Panorama, Brief.eco, Brief.science → Brief.me (un seul filtre par famille) */
 const FAMILIES = ["Epsiloon", "Brief.me"];
-const srcFam = src => FAMILIES.find(f => norm(src || "").startsWith(norm(f))) || src || "";
+const srcFam = src => /^brief\./.test(norm(src || "")) ? "Brief.me" : FAMILIES.find(f => norm(src || "").startsWith(norm(f))) || src || "";
+/* Édition d'une parution de la famille Brief.me (filtres de la page Brief.me, étiquette des lignes) */
+const EDITIONS = ["Quotidien", "Week-end", "Brief.eco", "Brief.science", "Panorama"];
+function edOf(iss) {
+  const n = norm(iss.source || "");
+  if (n.startsWith("brief.eco")) return "Brief.eco";
+  if (n.startsWith("brief.science")) return "Brief.science";
+  if (n.includes("panorama")) return "Panorama";
+  return /week-?end/.test(norm(iss.month || "")) ? "Week-end" : "Quotidien";
+}
+const edLabel = iss => { const e = edOf(iss); return e === "Quotidien" ? "Brief.me" : e === "Week-end" ? "Brief.me Week-end" : e === "Panorama" ? "Brief.me Panorama" : e; };
 const themeInfo = name => THEMES.find(t => t[0] === name);
 function normTheme(raw) {
   if (!raw) return { theme: "", sub: "" };
@@ -1223,7 +1239,7 @@ const capFirst = x => x.charAt(0).toUpperCase() + x.slice(1);
 function issueRow(iss) {
   const p = issueProgress(iss), one = single(iss), done = p.n > 0 && p.lu === p.n;
   const d = iss.dateISO ? capFirst(dayFr(iss.dateISO, { weekday: "short", day: "numeric", month: "short" })) : `n°${iss.num}`;
-  const srcl = `<span class="srcl ${SRC_CLS[srcFam(iss.source)] || ""}">${esc(srcName(iss.source))}</span>`;
+  const srcl = `<span class="srcl ${SRC_CLS[srcFam(iss.source)] || ""}">${esc(srcFam(iss.source) === "Brief.me" ? edLabel(iss) : srcName(iss.source))}</span>`;
   /* Fiche à un seul article (Face à Face) : pas d'anneau, mais la coche une fois lue */
   const badge = isNew(iss) ? `<span class="new">Nouveau</span>` : one ? (done ? ringSVG(p.lu, p.n) : "") : ringSVG(p.lu, p.n);
   let title, line2;
@@ -1258,8 +1274,17 @@ const srcPill = () => `<button type="button" class="srcpill" data-opennav aria-c
 const WEEKS_FIRST = 2, WEEKS_MORE = 4;
 /* Sources absentes du fil « Tout » (mensuel) : on les retrouve avec leur bouton de filtre */
 const OFF_FEED = new Set(["Epsiloon"]);
+/* Page Brief.me : une puce par édition présente (Quotidien, Week-end, Brief.eco, Brief.science, Panorama) */
+function edBar(pool) {
+  const n = e => pool.filter(i => edOf(i) === e).length;
+  const eds = EDITIONS.filter(n);
+  if (eds.length < 2) return "";
+  return `<div class="edbar" role="group" aria-label="Édition">${["", ...eds].map(e => `<button type="button" data-ed="${esc(e)}" aria-pressed="${(S.ed || "") === e}">${e ? esc(e) : "Toutes"}<b>${e ? n(e) : pool.length}</b></button>`).join("")}</div>`;
+}
 function viewLibrary() {
-  const list = S.issues.filter(i => !isCand(i.source) && (S.src ? srcFam(i.source) === S.src : !OFF_FEED.has(srcFam(i.source))) && (!topActive() || topCount(i)));
+  const brief = S.src === "Brief.me";
+  const base = S.issues.filter(i => !isCand(i.source) && (S.src ? srcFam(i.source) === S.src : !OFF_FEED.has(srcFam(i.source))) && (!topActive() || topCount(i)));
+  const list = brief && S.ed ? base.filter(i => edOf(i) === S.ed) : base;
   /* Source mensuelle filtrée : groupes par mois ; sinon par semaine */
   const monthly = OFF_FEED.has(S.src);
   const keyOf = iss => monthly ? (iss.dateISO || "").slice(0, 7) : weekOf(iss.dateISO);
@@ -1270,7 +1295,7 @@ function viewLibrary() {
     + (weeks.length > shown.length ? `<button class="more" data-more="weeks">Voir les ${monthly ? "mois plus anciens" : "semaines plus anciennes"}</button>` : "");
   const alert = FX.state === "local" || FX.state === "err";
   const chal = S.src === "Medium" ? `<a class="chcard" href="#challenge"><span class="r-top">Synthèse · mise à jour à chaque lot d'articles</span><span class="r-title">Challenge organisation</span><span class="chsub">Ce que les articles Medium confirment ou remettent en cause dans notre organisation Engineering, et les recommandations.</span></a>` : "";
-  return `<div class="libwrap">${SOURCES.length > 1 ? `<aside class="srcpanel" aria-labelledby="srcpanelt"><h2 id="srcpanelt">Sources</h2>${srcList()}</aside>` : ""}<div class="lib"><div class="favnote" id="storeerr"${storeErr ? "" : " hidden"}><span class="dotsync err"></span><span>Stockage de l'appareil plein ou bloqué : certaines données n'ont pas pu être gardées. Reste connecté à Google pour ne rien perdre.</span></div>${alert ? fxNoteHTML() : ""}${resumeHTML()}${SOURCES.length > 1 ? srcPill() : ""}${chal}
+  return `<div class="libwrap">${SOURCES.length > 1 ? `<aside class="srcpanel" aria-labelledby="srcpanelt"><h2 id="srcpanelt">Sources</h2>${srcList()}</aside>` : ""}<div class="lib"><div class="favnote" id="storeerr"${storeErr ? "" : " hidden"}><span class="dotsync err"></span><span>Stockage de l'appareil plein ou bloqué : certaines données n'ont pas pu être gardées. Reste connecté à Google pour ne rien perdre.</span></div>${alert ? fxNoteHTML() : ""}${resumeHTML()}${SOURCES.length > 1 ? srcPill() : ""}${chal}${brief ? edBar(base) : ""}
   ${topToggle(syncBtnHTML())}
   ${shelves || `<div class="empty">${topActive() ? `Aucun numéro avec un article à ${SC.seuil} % ou plus pour cette source.` : "Aucun numéro pour cette source."}</div>`}
   ${alert ? "" : `<div class="libfoot">${fxNoteHTML()}</div>`}</div></div>`;
@@ -2298,7 +2323,7 @@ document.addEventListener("click", e => {
   if (e.target === bg) { closeCard(); closeToc(); closeAa(); closeNav(); return; }
   if (e.target.closest("#navx")) { closeNav(); return; }
   /* Choix d'une source : depuis une page sans filtre (candidats, cinéma, lecture…), on revient aux numéros */
-  const ns = e.target.closest("#navsheet [data-src], .srcpanel [data-src], .srcx"); if (ns) { e.stopPropagation(); S.src = ns.dataset.src; closeNav();
+  const ns = e.target.closest("#navsheet [data-src], .srcpanel [data-src], .srcx"); if (ns) { e.stopPropagation(); S.src = ns.dataset.src; S.ed = ""; closeNav();
     if (!SRC_VIEWS.includes(parseHash().view)) location.hash = "#bibliotheque"; else { render(false); window.scrollTo(0, 0); } return; }
   if (e.target.closest("[data-opennav]")) { if (navsheet.hidden) openNav(); else closeNav(); return; }
   if (e.target.closest("#opentoc")) { openToc(); return; }
@@ -2318,7 +2343,8 @@ document.addEventListener("click", e => {
     /* « Lu » coché dans la lecture : on passe à l'article suivant (le temps de voir le bouton passer au vert) */
     if (st.dataset.go && S.status[id] === "lu") { const go = st.dataset.go; setTimeout(() => { if (location.hash !== go && document.body.classList.contains("reading")) location.hash = go; }, 350); }
     return; }
-  const sb = e.target.closest("[data-src]"); if (sb) { S.src = sb.dataset.src; render(false); return; }
+  const sb = e.target.closest("[data-src]"); if (sb) { S.src = sb.dataset.src; S.ed = ""; render(false); return; }
+  const ed = e.target.closest("[data-ed]"); if (ed) { S.ed = ed.dataset.ed; S.weeks = 0; render(false); return; }
   const tc = e.target.closest(".tchip"); if (tc) { S.theme = S.theme === tc.dataset.theme ? "" : tc.dataset.theme;
     document.querySelectorAll(".tchip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.theme === S.theme)));
     document.getElementById("results").innerHTML = resultsHTML(); return; }
