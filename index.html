@@ -648,6 +648,8 @@ body.reading main { padding-top: 0; }
 .srclist button:hover { background: var(--bg); color: var(--ink); }
 .srclist button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .srclist .nlu { flex: none; }
+.srclist .ncnt { flex: none; display: inline-flex; align-items: center; gap: 8px; }
+.srclist .ntot { min-width: 2.2em; text-align: right; font-size: 12.5px; font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .srcpill { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14.5px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
 .srcpill svg { width: 18px; height: 18px; flex: none; }
 .srcpill b { color: var(--ink); font-weight: 700; }
@@ -1250,7 +1252,7 @@ function resumeHTML() {
     <span class="btn">Continuer la lecture</span></a>`;
 }
 /* Filtre de source : liste du menu (mobile, bouton ☰ en haut à gauche) et du panneau de gauche (ordinateur, page Numéros) */
-const srcList = () => `<ul class="srclist" role="list">${["", ...SOURCES].map(x => `<li><button type="button" data-src="${esc(x)}" aria-pressed="${S.src === x}"><span>${x ? esc(srcName(x)) : "Tout"}</span>${nluHTML(x)}</button></li>`).join("")}</ul>`;
+const srcList = () => `<ul class="srclist" role="list">${["", ...SOURCES].map(x => `<li><button type="button" data-src="${esc(x)}" aria-pressed="${S.src === x}"><span>${x ? esc(srcName(x)) : "Tout"}</span><span class="ncnt">${nluHTML(x)}${ntotHTML(x)}</span></button></li>`).join("")}</ul>`;
 const srcPill = () => `<button type="button" class="srcpill" data-opennav aria-controls="navsheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Source : <b>${S.src ? esc(srcName(S.src)) : "Tout"}</b>${S.src ? `<span class="srcx" data-src="" role="button" aria-label="Revenir à toutes les sources">✕</span>` : ""}</button>`;
 /* Accueil : un seul fil, toutes sources, du plus récent au plus ancien, groupé par semaine */
 const WEEKS_FIRST = 2, WEEKS_MORE = 4;
@@ -2213,10 +2215,15 @@ function onReadScroll() {
 /* Pastille du titre : nombre d'articles pas encore lus (suit le filtre « Pour toi ») ; aussi sur l'icône si le système le permet */
 const unread = src => S.arts.filter(a => passes(a) && S.status[a.id] !== "lu" && !isCand(a.src) && (!src || srcFam(a.src) === src)).length;
 const nluFmt = n => String(Math.min(n, 99)); /* boutons de source : 99 au plus ; le titre garde le compte exact */
+/* Menu des sources : nombre total d'articles, à côté de la pastille des pas lus (suit aussi « Pour toi ») */
+const total = src => S.arts.filter(a => passes(a) && !isCand(a.src) && (!src || srcFam(a.src) === src)).length;
+const ntotLabel = n => `${n} article${n > 1 ? "s" : ""} en tout`;
+const ntotHTML = src => { const n = total(src); return `<span class="ntot" data-ntot="${esc(src)}" aria-label="${ntotLabel(n)}">${n}</span>`; };
 /* Pastille d'un bouton de source (aucune sur « Tout ») */
 const nluHTML = src => { if (!src) return ""; const n = unread(src); return `<span class="nlu" data-nlu="${esc(src)}"${n ? "" : " hidden"}>${nluFmt(n)}</span>`; };
 function updUnread() {
   document.querySelectorAll("[data-nlu]").forEach(b => { const k = unread(b.dataset.nlu); b.hidden = !k; b.textContent = nluFmt(k); });
+  document.querySelectorAll("[data-ntot]").forEach(b => { const k = total(b.dataset.ntot); b.textContent = k; b.setAttribute("aria-label", ntotLabel(k)); });
   const n = unread(""), el = document.getElementById("nlu");
   if (el) { el.hidden = !n; el.textContent = String(n); el.setAttribute("aria-label", `${n} article${n > 1 ? "s" : ""} pas lu${n > 1 ? "s" : ""}`); }
   try { if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
