@@ -654,7 +654,6 @@ body.reading main { padding-top: 0; }
 .srclist button:hover { background: var(--bg); color: var(--ink); }
 .srclist button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .srclist .nlu { flex: none; }
-.srclist .ned { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 500; color: var(--ink-3); }
 .srclist .ncnt { flex: none; display: inline-flex; align-items: center; gap: 8px; }
 .srclist .ntot { min-width: 2.2em; text-align: right; font-size: 12.5px; font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .srcpill { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14.5px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
@@ -1269,7 +1268,7 @@ function resumeHTML() {
     <span class="btn">Continuer la lecture</span></a>`;
 }
 /* Filtre de source : liste du menu (mobile, bouton ☰ en haut à gauche) et du panneau de gauche (ordinateur, page Numéros) */
-const srcList = () => `<ul class="srclist" role="list">${["", ...SOURCES].map(x => `<li><button type="button" data-src="${esc(x)}" aria-pressed="${S.src === x}"><span>${x ? esc(srcName(x)) : "Tout"}${x === "Brief.me" ? nedHTML(x) : ""}</span><span class="ncnt">${nluHTML(x)}${ntotHTML(x)}</span></button></li>`).join("")}</ul>`;
+const srcList = () => `<ul class="srclist" role="list">${["", ...SOURCES].map(x => `<li><button type="button" data-src="${esc(x)}" aria-pressed="${S.src === x}"><span>${x ? esc(srcName(x)) : "Tout"}</span><span class="ncnt">${nluHTML(x)}${ntotHTML(x)}</span></button></li>`).join("")}</ul>`;
 const srcPill = () => `<button type="button" class="srcpill" data-opennav aria-controls="navsheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Source : <b>${S.src ? esc(srcName(S.src)) : "Tout"}</b>${S.src ? `<span class="srcx" data-src="" role="button" aria-label="Revenir à toutes les sources">✕</span>` : ""}</button>`;
 /* Accueil : un seul fil, toutes sources, du plus récent au plus ancien, groupé par semaine */
 const WEEKS_FIRST = 2, WEEKS_MORE = 4;
@@ -2238,25 +2237,27 @@ function onReadScroll() {
   else if (y < lastY - 6 || y < 60 || nearEnd) document.body.classList.remove("chrome-off");
   lastY = y; readProgress();
 }
-/* Pastille du titre : nombre d'articles pas encore lus (suit le filtre « Pour toi ») ; aussi sur l'icône si le système le permet */
-const unread = src => S.arts.filter(a => passes(a) && S.status[a.id] !== "lu" && !isCand(a.src) && (!src || srcFam(a.src) === src)).length;
+/* Pastilles (titre, menu des sources, icône) : articles pas lus, sauf Brief.me qui compte les parutions pas finies
+   (au moins un article pas lu) ; suivent le filtre « Pour toi ». « Tout » additionne les sources. */
+const BY_ED = new Set(["Brief.me"]);
+const artCount = (src, open) => S.arts.filter(a => passes(a) && (!open || S.status[a.id] !== "lu") && !isCand(a.src) && srcFam(a.src) === src).length;
+const edCount = (src, open) => S.issues.filter(i => !isCand(i.source) && srcFam(i.source) === src && i.articles.some(a => passes(a) && (!open || S.status[a.id] !== "lu"))).length;
+const count = (src, open) => src ? (BY_ED.has(src) ? edCount(src, open) : artCount(src, open)) : SOURCES.reduce((t, x) => t + count(x, open), 0);
+const unread = src => count(src, true);
+const total = src => count(src, false);
+const unitOf = (src, n) => BY_ED.has(src) ? `parution${n > 1 ? "s" : ""}` : `article${n > 1 ? "s" : ""}`;
 const nluFmt = n => String(Math.min(n, 99)); /* boutons de source : 99 au plus ; le titre garde le compte exact */
-/* Menu des sources : nombre total d'articles, à côté de la pastille des pas lus (suit aussi « Pour toi ») */
-const total = src => S.arts.filter(a => passes(a) && !isCand(a.src) && (!src || srcFam(a.src) === src)).length;
-const ntotLabel = n => `${n} article${n > 1 ? "s" : ""} en tout`;
-const ntotHTML = src => { const n = total(src); return `<span class="ntot" data-ntot="${esc(src)}" aria-label="${ntotLabel(n)}">${n}</span>`; };
-/* Brief.me : en plus des articles, le nombre d'éditions pas finies sur le total (suit aussi « Pour toi ») */
-const edCount = src => { const l = S.issues.filter(i => !isCand(i.source) && srcFam(i.source) === src && i.articles.some(passes)); return { n: l.length, open: l.filter(i => i.articles.some(a => passes(a) && S.status[a.id] !== "lu")).length }; };
-const nedText = src => { const c = edCount(src); return `${c.open} édition${c.open > 1 ? "s" : ""} pas finie${c.open > 1 ? "s" : ""} sur ${c.n}`; };
-const nedHTML = src => `<small class="ned" data-ned="${esc(src)}">${nedText(src)}</small>`;
+const nluLabel = (src, n) => BY_ED.has(src) ? `${n} parution${n > 1 ? "s" : ""} pas finie${n > 1 ? "s" : ""}` : `${n} article${n > 1 ? "s" : ""} pas lu${n > 1 ? "s" : ""}`;
+const ntotLabel = (src, n) => `${n} ${unitOf(src, n)} en tout`;
+/* Menu des sources : total à côté de la pastille */
+const ntotHTML = src => { const n = total(src); return `<span class="ntot" data-ntot="${esc(src)}" aria-label="${ntotLabel(src, n)}">${n}</span>`; };
 /* Pastille d'un bouton de source (aucune sur « Tout ») */
-const nluHTML = src => { if (!src) return ""; const n = unread(src); return `<span class="nlu" data-nlu="${esc(src)}"${n ? "" : " hidden"}>${nluFmt(n)}</span>`; };
+const nluHTML = src => { if (!src) return ""; const n = unread(src); return `<span class="nlu" data-nlu="${esc(src)}" aria-label="${nluLabel(src, n)}"${n ? "" : " hidden"}>${nluFmt(n)}</span>`; };
 function updUnread() {
-  document.querySelectorAll("[data-nlu]").forEach(b => { const k = unread(b.dataset.nlu); b.hidden = !k; b.textContent = nluFmt(k); });
-  document.querySelectorAll("[data-ned]").forEach(b => { b.textContent = nedText(b.dataset.ned); });
-  document.querySelectorAll("[data-ntot]").forEach(b => { const k = total(b.dataset.ntot); b.textContent = k; b.setAttribute("aria-label", ntotLabel(k)); });
+  document.querySelectorAll("[data-nlu]").forEach(b => { const s = b.dataset.nlu, k = unread(s); b.hidden = !k; b.textContent = nluFmt(k); b.setAttribute("aria-label", nluLabel(s, k)); });
+  document.querySelectorAll("[data-ntot]").forEach(b => { const s = b.dataset.ntot, k = total(s); b.textContent = k; b.setAttribute("aria-label", ntotLabel(s, k)); });
   const n = unread(""), el = document.getElementById("nlu");
-  if (el) { el.hidden = !n; el.textContent = String(n); el.setAttribute("aria-label", `${n} article${n > 1 ? "s" : ""} pas lu${n > 1 ? "s" : ""}`); }
+  if (el) { el.hidden = !n; el.textContent = String(n); el.setAttribute("aria-label", `${n} à lire`); }
   try { if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
 }
 function refreshStatusUI() {
