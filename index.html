@@ -628,15 +628,11 @@ body.reading main { padding-top: 0; }
 .srclist .nlu { flex: none; }
 .srclist .ncnt { flex: none; display: inline-flex; align-items: center; gap: 8px; }
 .srclist .ntot { min-width: 2.2em; text-align: right; font-size: 12.5px; font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.srcpill { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14.5px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
-.srcpill svg { width: 18px; height: 18px; flex: none; }
-.srcpill b { color: var(--ink); font-weight: 700; }
-.srcx { margin: -4px -6px -4px 2px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--bg); font-size: 12px; color: var(--ink-3); }
 .srcpanel { display: none; }
 @media (max-width: 859px) { .top .wrap { gap: 10px; } }
 @media (max-width: 400px) { .top .wrap { gap: 4px; } .navbtn { width: 36px; margin-left: -6px; } .brand { font-size: 17px; gap: 6px; } }
 @media (min-width: 860px) {
-  .navbtn, .srcpill { display: none; }
+  .navbtn { display: none; }
   .libwrap { display: grid; grid-template-columns: 210px minmax(0, 720px); gap: 36px; justify-content: center; align-items: start; }
   .libwrap .lib { margin: 0; }
   .srcpanel { display: block; position: sticky; top: calc(var(--header-h) + 20px); }
@@ -1226,7 +1222,6 @@ function resumeHTML() {
 }
 /* Filtre de source : liste du menu (mobile, bouton ☰ en haut à gauche) et du panneau de gauche (ordinateur, page Numéros) */
 const srcList = () => `<ul class="srclist" role="list">${["", ...SOURCES].map(x => `<li><button type="button" data-src="${esc(x)}" aria-pressed="${S.src === x}"><span>${x ? esc(srcName(x)) : "Tout"}</span><span class="ncnt">${nluHTML(x)}${ntotHTML(x)}</span></button></li>`).join("")}</ul>`;
-const srcPill = () => `<button type="button" class="srcpill" data-opennav aria-controls="navsheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Source : <b>${S.src ? esc(srcName(S.src)) : "Tout"}</b>${S.src ? `<span class="srcx" data-src="" role="button" aria-label="Revenir à toutes les sources">✕</span>` : ""}</button>`;
 /* Accueil : un seul fil, toutes sources, du plus récent au plus ancien, groupé par semaine */
 const WEEKS_FIRST = 2, WEEKS_MORE = 4;
 /* Sources absentes du fil « Tout » (mensuel) : on les retrouve avec leur bouton de filtre */
@@ -1252,7 +1247,7 @@ function viewLibrary() {
     + (weeks.length > shown.length ? `<button class="more" data-more="weeks">Voir les ${monthly ? "mois plus anciens" : "semaines plus anciennes"}</button>` : "");
   const alert = FX.state === "local" || FX.state === "err";
   const chal = S.src === "Medium" ? `<a class="chcard" href="#challenge"><span class="r-top">Synthèse · mise à jour à chaque lot d'articles</span><span class="r-title">Challenge organisation</span><span class="chsub">Ce que les articles Medium confirment ou remettent en cause dans notre organisation Engineering, et les recommandations.</span></a>` : "";
-  return `<div class="libwrap">${SOURCES.length > 1 ? `<aside class="srcpanel" aria-labelledby="srcpanelt"><h2 id="srcpanelt">Sources</h2>${srcList()}</aside>` : ""}<div class="lib"><div class="favnote" id="storeerr"${storeErr ? "" : " hidden"}><span class="dotsync err"></span><span>Stockage de l'appareil plein ou bloqué : certaines données n'ont pas pu être gardées. Reste connecté à Google pour ne rien perdre.</span></div>${alert ? fxNoteHTML() : ""}${resumeHTML()}${SOURCES.length > 1 ? srcPill() : ""}${chal}${brief ? edBar(base) : ""}
+  return `<div class="libwrap">${SOURCES.length > 1 ? `<aside class="srcpanel" aria-labelledby="srcpanelt"><h2 id="srcpanelt">Sources</h2>${srcList()}</aside>` : ""}<div class="lib"><div class="favnote" id="storeerr"${storeErr ? "" : " hidden"}><span class="dotsync err"></span><span>Stockage de l'appareil plein ou bloqué : certaines données n'ont pas pu être gardées. Reste connecté à Google pour ne rien perdre.</span></div>${alert ? fxNoteHTML() : ""}${resumeHTML()}${chal}${brief ? edBar(base) : ""}
   <div class="topwrap">${syncBtnHTML()}</div>
   ${shelves || `<div class="empty">Aucun numéro pour cette source.</div>`}
   ${alert ? "" : `<div class="libfoot">${fxNoteHTML()}</div>`}</div></div>`;
@@ -2273,7 +2268,7 @@ document.addEventListener("click", e => {
   if (e.target === bg) { closeCard(); closeToc(); closeAa(); closeNav(); return; }
   if (e.target.closest("#navx")) { closeNav(); return; }
   /* Choix d'une source : depuis une page sans filtre (candidats, cinéma, lecture…), on revient aux numéros */
-  const ns = e.target.closest("#navsheet [data-src], .srcpanel [data-src], .srcx"); if (ns) { e.stopPropagation(); S.src = ns.dataset.src; S.ed = ""; closeNav();
+  const ns = e.target.closest("#navsheet [data-src], .srcpanel [data-src]"); if (ns) { e.stopPropagation(); S.src = ns.dataset.src; S.ed = ""; closeNav();
     if (!SRC_VIEWS.includes(parseHash().view)) location.hash = "#bibliotheque"; else { render(false); window.scrollTo(0, 0); } return; }
   if (e.target.closest("[data-opennav]")) { if (navsheet.hidden) openNav(); else closeNav(); return; }
   if (e.target.closest("#opentoc")) { openToc(); return; }

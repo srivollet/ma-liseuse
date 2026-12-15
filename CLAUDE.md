@@ -29,7 +29,7 @@ La même liseuse existe aussi comme Artifact sur claude.ai. Cette version PWA r�
 
 ## Filtre de source
 
-- `S.src` (Numéros, Thèmes, Favoris). Mobile : bouton ☰ en haut à gauche (`openNav`/`closeNav`, panneau `#navsheet`) et pastille « Source : … » en tête des Numéros ; ordinateur (≥ 860 px) : panneau de gauche `.srcpanel` sur la page Numéros. Même liste partout : `srcList()`. Choisir une source depuis une page sans filtre ramène aux Numéros.
+- `S.src` (Numéros, Thèmes, Favoris). Mobile : bouton ☰ en haut à gauche (`openNav`/`closeNav`, panneau `#navsheet`) ; ordinateur (≥ 860 px) : panneau de gauche `.srcpanel` sur la page Numéros. Même liste partout : `srcList()`. Choisir une source depuis une page sans filtre ramène aux Numéros.
 
 ## Profil
 
