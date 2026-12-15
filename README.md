@@ -52,7 +52,7 @@ Lance ensuite l'appli depuis son icône et reconnecte-toi une fois à Google à 
 - **Connexion** : Google donne un accès valable une heure. L'appli le renouvelle toute seule à l'ouverture, ce qui provoque un court rechargement. Si ça ne marche pas, le menu en haut à droite propose « Se reconnecter à Google ».
 - **Droits demandés** : lecture et écriture de tes Google Sheets (pour les favoris et les notes de films), lecture seule de ton Drive (pour les fiches). L'appli ne supprime rien dans Drive : « Supprimer » cache la fiche sur tous tes appareils, et l'onglet Suivi permet de la rétablir.
 - **Menu en haut à droite** : ton prénom, « Tout resynchroniser » et la connexion Google. Pour te déconnecter, touche « Se déconnecter de Google » puis confirme.
-- **Synchronisation** : « Synchroniser », sur l'accueil, relit les fiches parues depuis 31 jours et celles qui ont changé ; « Tout resynchroniser » relit tout.
+- **Synchronisation** : le bouton ⟳ de l'en-tête, à gauche du menu, relit les fiches parues depuis 31 jours et celles qui ont changé ; « Tout resynchroniser » relit tout.
 - **Lu / À lire** : enregistrés sur l'appareil et dans l'onglet « Suivi » de ta Google Sheet, comme les favoris et les films. Ce qui est fait hors ligne est envoyé à la connexion suivante.
 - **Mise à jour de l'appli** : remplace les fichiers sur GitHub. L'iPhone prend la nouvelle version à l'ouverture suivante.
 - **Les identifiants de ta Sheet et de ton dossier** sont visibles dans le code public. Ce n'est pas un problème : sans connexion à ton compte Google, personne ne peut lire leur contenu.

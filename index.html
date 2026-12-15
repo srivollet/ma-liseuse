@@ -382,13 +382,17 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -.015em; margin: 0; }
 .spill.hi { background: var(--ok-soft); color: var(--ok); }
 .toc .spill { margin-left: 6px; }
 .why { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; font-size: 13.5px; color: var(--ink-3); }
-.topwrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 4px; }
-.syncbtn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 14px; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
-.syncbtn svg { width: 16px; height: 16px; flex: none; }
-.syncbtn[aria-busy="true"] { cursor: default; }
-.syncbtn[aria-busy="true"] svg { animation: syncspin 1s linear infinite; }
+/* Bouton de synchro de l'en-tête (icône seule) ; vert ou rouge quelques secondes après une synchro */
+.hsync { flex: none; width: 40px; height: 40px; border: 0; border-radius: 20px; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--ink-2); }
+.hsync:hover { background: var(--bg); color: var(--ink); }
+.hsync svg { width: 20px; height: 20px; }
+.hsync[aria-busy="true"] { cursor: default; }
+.hsync[aria-busy="true"] svg { animation: syncspin 1s linear infinite; }
+.hsync[data-st="ok"] { color: var(--ok); }
+.hsync[data-st="err"] { color: #c23a3a; }
 @keyframes syncspin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .syncbtn[aria-busy="true"] svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hsync[aria-busy="true"] svg { animation: none; } }
+@media (max-width: 859px) { .hsync { margin-left: auto; } }
 .c-top4u { position: relative; z-index: 1; display: inline-block; align-self: flex-start; margin-top: 10px; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-size: 13px; font-weight: 700; }
 .row-i .rt .p4u { color: var(--ok); font-weight: 600; }
 mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
@@ -427,7 +431,7 @@ mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding
 .loading { padding: 60px 0; text-align: center; color: var(--ink-3); }
 .sync, .prof-sync { font-size: 12px; color: var(--ink-3); }
 #gbox { position: relative; flex: none; margin-left: 8px; }
-@media (max-width: 859px) { #gbox { margin-left: auto; } }
+@media (max-width: 859px) { #gbox { margin-left: 4px; } }
 #gauth { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; max-width: 46vw; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 0 14px; font-weight: 700; font-size: 14px; cursor: pointer; }
 #gauth::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
 #gauth[data-on="1"]::before { background: var(--ok); }
@@ -644,7 +648,7 @@ body.reading main { padding-top: 0; }
 <header class="top">
   <div class="wrap">
     <button class="navbtn" type="button" data-opennav aria-label="Filtrer les sources" aria-expanded="false" aria-controls="navsheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <a class="brand" href="#bibliotheque"><span class="eps">ε</span>Ma liseuse<span class="nlu" id="nlu" hidden></span></a>
+    <a class="brand" href="#bibliotheque"><span class="eps">ε</span>Ma liseuse</a>
     <nav class="tabs" aria-label="Sections">
       <a class="tab" href="#bibliotheque" data-tab="bibliotheque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><path d="M17.5 5.5l3 14"/></svg>Numéros</a>
       <a class="tab" href="#themes" data-tab="themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/></svg>Thèmes</a>
@@ -653,6 +657,7 @@ body.reading main { padding-top: 0; }
       <a class="tab" href="#cinema" data-tab="cinema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/></svg>Cinéma</a>
       <a class="tab tab-me" href="#profil" data-tab="profil" aria-label="Mon profil"><span class="avatar av-ico" id="tabav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c.9-3.9 4-6 7.5-6s6.6 2.1 7.5 6"/></svg></span>Profil</a>
     </nav>
+    <button class="hsync" type="button" data-sync="quick" data-label="Synchroniser" aria-label="Synchroniser" title="Synchroniser" aria-busy="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 00-14.3-4L3 10M3 4v6h6M4 13a8 8 0 0014.3 4L21 14M21 20v-6h-6"/></svg></button>
   </div>
 </header>
 
@@ -1150,7 +1155,6 @@ const IC = {
   chev: '<svg class="chev" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg>',
   star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
   search: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>',
-  sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 00-14.3-4L3 10M3 4v6h6M4 13a8 8 0 0014.3 4L21 14M21 20v-6h-6"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
   list: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4.5h12M3 9h12M3 13.5h8"/></svg>'
 };
@@ -1248,7 +1252,6 @@ function viewLibrary() {
   const alert = FX.state === "local" || FX.state === "err";
   const chal = S.src === "Medium" ? `<a class="chcard" href="#challenge"><span class="r-top">Synthèse · mise à jour à chaque lot d'articles</span><span class="r-title">Challenge organisation</span><span class="chsub">Ce que les articles Medium confirment ou remettent en cause dans notre organisation Engineering, et les recommandations.</span></a>` : "";
   return `<div class="libwrap">${SOURCES.length > 1 ? `<aside class="srcpanel" aria-labelledby="srcpanelt"><h2 id="srcpanelt">Sources</h2>${srcList()}</aside>` : ""}<div class="lib"><div class="favnote" id="storeerr"${storeErr ? "" : " hidden"}><span class="dotsync err"></span><span>Stockage de l'appareil plein ou bloqué : certaines données n'ont pas pu être gardées. Reste connecté à Google pour ne rien perdre.</span></div>${alert ? fxNoteHTML() : ""}${resumeHTML()}${chal}${brief ? edBar(base) : ""}
-  <div class="topwrap">${syncBtnHTML()}</div>
   ${shelves || `<div class="empty">Aucun numéro pour cette source.</div>`}
   ${alert ? "" : `<div class="libfoot">${fxNoteHTML()}</div>`}</div></div>`;
 }
@@ -2175,7 +2178,7 @@ function onReadScroll() {
   else if (y < lastY - 6 || y < 60 || nearEnd) document.body.classList.remove("chrome-off");
   lastY = y; readProgress();
 }
-/* Pastilles (titre, menu des sources, icône) : articles pas lus, sauf Brief.me qui compte les parutions pas finies
+/* Pastilles (menu des sources, icône) : articles pas lus, sauf Brief.me qui compte les parutions pas finies
    (au moins un article pas lu). « Tout » additionne les sources. */
 const BY_ED = new Set(["Brief.me"]);
 const artCount = (src, open) => S.arts.filter(a => (!open || S.status[a.id] !== "lu") && !isCand(a.src) && srcFam(a.src) === src).length;
@@ -2194,8 +2197,7 @@ const nluHTML = src => { if (!src) return ""; const n = unread(src); return `<sp
 function updUnread() {
   document.querySelectorAll("[data-nlu]").forEach(b => { const s = b.dataset.nlu, k = unread(s); b.hidden = !k; b.textContent = nluFmt(k); b.setAttribute("aria-label", nluLabel(s, k)); });
   document.querySelectorAll("[data-ntot]").forEach(b => { const s = b.dataset.ntot, k = total(s); b.textContent = k; b.setAttribute("aria-label", ntotLabel(s, k)); });
-  const n = unread(""), el = document.getElementById("nlu");
-  if (el) { el.hidden = !n; el.textContent = String(n); el.setAttribute("aria-label", `${n} à lire`); }
+  const n = unread("");
   try { if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
 }
 function refreshStatusUI() {
@@ -2392,9 +2394,14 @@ function delFiche(key) {
 }
 /* Synchro rapide (accueil) : fiches parues depuis 31 jours + nouvelles ou modifiées. Totale (menu) : toutes les fiches.
    Dans les deux cas : scores, favoris, films, suivi et envois en attente. */
-const SY = { busy: false, label: "" };
-const syncBtnHTML = () => `<button class="syncbtn" data-sync="quick" data-label="Synchroniser" aria-busy="${SY.busy}" aria-live="polite">${IC.sync}<span>${esc(SY.label || "Synchroniser")}</span></button>`;
-function setSync(label) { SY.label = label; document.querySelectorAll("[data-sync]").forEach(el => { el.setAttribute("aria-busy", String(SY.busy)); el.querySelector("span").textContent = label || el.dataset.label; }); }
+const SY = { busy: false };
+function setSync(label) {
+  document.querySelectorAll("[data-sync]").forEach(el => {
+    const t = label || el.dataset.label, sp = el.querySelector("span");
+    el.setAttribute("aria-busy", String(SY.busy));
+    if (sp) sp.textContent = t; else { el.setAttribute("aria-label", t); el.title = t; el.dataset.st = label === "À jour" ? "ok" : label === "Synchro incomplète" ? "err" : ""; }
+  });
+}
 const reading = () => document.body.classList.contains("reading");
 async function syncAll(full) {
   if (SY.busy) return;
