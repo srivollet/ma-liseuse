@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><title>Ma liseuse</title>
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#171e26" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Liseuse"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,23 +31,6 @@
   --bm-ink: #3a1d12; --fav: #b4235a; --fav-soft: #fbe3ec;
   --header-h: 56px;
   --read-size: 18px; --read-lh: 1.62;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-theme="sepia"]) {
-    --bg: #0f141a; --surface: #171e26; --ink: #e8edf2; --ink-2: #b2bdc8; --ink-3: #82909d; --line: #2a3440;
-    --accent: #8aa6ff; --accent-soft: #1d2a4a; --term: #f0b65a; --term-soft: #33291a; --ok: #6fd3a0; --ok-soft: #173326;
-    --cover-ink: #0a1430; --cover-fg: #e8edf2; --shadow: 0 10px 30px rgba(0, 0, 0, .5); color-scheme: dark; --fav: #ff8db4; --fav-soft: #3a1a26;
-  }
-}
-:root[data-theme="sepia"] {
-  --bg: #f1e8d6; --surface: #f8f2e6; --ink: #3b2f22; --ink-2: #5a4a37; --ink-3: #6e5d48; --line: #e0d2b8;
-  --accent: #8a4b1c; --accent-soft: #efe2cb; --term: #9a5f16; --term-soft: #f0e0c2; --ok: #3f6f35; --ok-soft: #e2e9d2;
-  --shadow: 0 10px 30px rgba(59, 47, 34, .18); color-scheme: light; --fav: #a3264f; --fav-soft: #f3dbe0;
-}
-:root[data-theme="dark"] {
-  --bg: #0f141a; --surface: #171e26; --ink: #e8edf2; --ink-2: #b2bdc8; --ink-3: #82909d; --line: #2a3440;
-  --accent: #8aa6ff; --accent-soft: #1d2a4a; --term: #f0b65a; --term-soft: #33291a; --ok: #6fd3a0; --ok-soft: #173326;
-  --cover-ink: #0a1430; --cover-fg: #e8edf2; --shadow: 0 10px 30px rgba(0, 0, 0, .5); color-scheme: dark; --fav: #ff8db4; --fav-soft: #3a1a26;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -589,15 +572,9 @@ body.reading main { padding-top: 0; }
 .aa-steps { flex: 1; display: flex; justify-content: space-between; padding: 0 6px; }
 .aa-steps i { width: 10px; height: 10px; border-radius: 5px; background: var(--line); }
 .aa-steps i.on { background: var(--accent); }
-.aa-opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.aa-opts:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.aa-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .aa-opts button { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: transparent; font-weight: 600; font-size: 15px; cursor: pointer; }
 .aa-opts button[aria-pressed="true"] { border: 2px solid var(--accent); }
-.aa-opts .f-light, .aa-opts .f-sepia, .aa-opts .f-dark { font-family: var(--f-read); font-weight: 500; font-size: 16px; }
-.aa-opts .f-light { background: #ffffff; color: #15202b; }
-.aa-opts .f-sepia { background: #f8f2e6; color: #3b2f22; }
-.aa-opts .f-dark { background: #171e26; color: #e8edf2; }
-/* Bouton Apparence dans l'en-tête (toutes les vues) */
 /* Onglet Profil : avatar (photo Google, sinon initiale, sinon silhouette) et page Profil */
 .avatar { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; }
 .avatar svg { width: 100% !important; height: 100% !important; }
@@ -671,11 +648,7 @@ body.reading main { padding-top: 0; }
   .srcpanel h2 { margin: 6px 12px 10px; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); }
   .srcpanel .srclist button { min-height: 40px; font-size: 15px; }
 }
-.themebtn { flex: none; width: 40px; height: 40px; border: 0; border-radius: 20px; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--ink-2); }
-.themebtn:hover { background: var(--bg); color: var(--ink); }
-.themebtn svg { width: 21px; height: 21px; }
-@media (max-width: 859px) { .themebtn { margin-left: auto; } }
-</style>
+@media (max-width: 859px) { </style>
 
 <header class="top">
   <div class="wrap">
@@ -689,7 +662,6 @@ body.reading main { padding-top: 0; }
       <a class="tab" href="#cinema" data-tab="cinema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/></svg>Cinéma</a>
       <a class="tab tab-me" href="#profil" data-tab="profil" aria-label="Mon profil"><span class="avatar av-ico" id="tabav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c.9-3.9 4-6 7.5-6s6.6 2.1 7.5 6"/></svg></span>Profil</a>
     </nav>
-    <button class="themebtn" id="opentheme" aria-label="Passer en clair ou en sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 000-17z" fill="currentColor"/></svg></button>
   </div>
 </header>
 
@@ -1397,39 +1369,27 @@ function viewBreves(iss) {
   return readerChrome(iss, "breves", inner, null);
 }
 
-/* ---------- Réglages de lecture (taille, interligne, fond) ---------- */
+/* ---------- Réglages de lecture (taille, interligne) ---------- */
 const LP = "liseuse-lecture-v1";
 const SIZES = [16, 17, 18, 19.5, 21, 23], LHS = { serre: ["Serré", 1.45], normal: ["Normal", 1.62], aere: ["Aéré", 1.85] };
-const FONDS = { auto: "Auto", light: "Clair", sepia: "Sépia", dark: "Sombre" };
-let PREF = { size: 2, lh: "normal", theme: "auto" };
-try { PREF = { ...PREF, ...(JSON.parse(localStorage.getItem(LP) || "{}") || {}) }; } catch (e) {}
+let PREF = { size: 2, lh: "normal" };
+try { const { size, lh } = JSON.parse(localStorage.getItem(LP) || "{}") || {}; PREF = { size: size ?? PREF.size, lh: lh || PREF.lh }; } catch (e) {}
 function applyPrefs() {
   const r = document.documentElement;
   PREF.size = Math.min(SIZES.length - 1, Math.max(0, +PREF.size || 0));
   if (!LHS[PREF.lh]) PREF.lh = "normal";
-  if (!FONDS[PREF.theme]) PREF.theme = "auto";
   r.style.setProperty("--read-size", SIZES[PREF.size] + "px");
   r.style.setProperty("--read-lh", String(LHS[PREF.lh][1]));
-  if (PREF.theme === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", PREF.theme);
-  const bgc = getComputedStyle(r).getPropertyValue("--surface").trim();
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if (PREF.theme === "auto") m.content = m.media.includes("dark") ? "#171e26" : "#ffffff"; else m.content = bgc; });
 }
 function savePrefs() { try { localStorage.setItem(LP, JSON.stringify(PREF)); } catch (e) {} applyPrefs(); }
 applyPrefs();
-// Bouton de l'en-tête : bascule clair ↔ sombre selon ce qui est affiché (en Auto, selon l'iPhone ; Sépia compte comme clair)
-function toggleTheme() {
-  const dark = PREF.theme === "dark" || (PREF.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-  PREF.theme = dark ? "light" : "dark"; savePrefs();
-}
 function aaHTML() {
-  const fond = `<div class="aa-g"><span>Fond</span><div class="aa-opts">${Object.keys(FONDS).map(k => `<button data-aa-theme="${k}" class="f-${k}" aria-pressed="${PREF.theme === k}">${FONDS[k]}</button>`).join("")}</div></div>`;
   return `<div class="grab"></div><p class="toc-title" id="aatitle">Réglages de lecture</p>
   <div class="aa-g"><span>Taille du texte</span><div class="aa-size">
     <button data-aa-size="-1" aria-label="Texte plus petit" ${PREF.size === 0 ? "disabled" : ""}>A</button>
     <span class="aa-steps">${SIZES.map((_, i) => `<i class="${i <= PREF.size ? "on" : ""}"></i>`).join("")}</span>
     <button data-aa-size="1" aria-label="Texte plus grand" class="big" ${PREF.size === SIZES.length - 1 ? "disabled" : ""}>A</button></div></div>
-  <div class="aa-g"><span>Interligne</span><div class="aa-opts">${Object.keys(LHS).map(k => `<button data-aa-lh="${k}" aria-pressed="${PREF.lh === k}">${LHS[k][0]}</button>`).join("")}</div></div>
-  ${fond}`;
+  <div class="aa-g"><span>Interligne</span><div class="aa-opts">${Object.keys(LHS).map(k => `<button data-aa-lh="${k}" aria-pressed="${PREF.lh === k}">${LHS[k][0]}</button>`).join("")}</div></div>`;
 }
 
 function search(q) {
@@ -2335,9 +2295,8 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-opennav]")) { if (navsheet.hidden) openNav(); else closeNav(); return; }
   if (e.target.closest("#opentoc")) { openToc(); return; }
   if (e.target.closest("#openaa")) { openAa(); return; }
-  if (e.target.closest("#opentheme")) { toggleTheme(); return; }
-  const aa = e.target.closest("[data-aa-size],[data-aa-lh],[data-aa-theme]");
-  if (aa) { if (aa.dataset.aaSize) PREF.size += +aa.dataset.aaSize; if (aa.dataset.aaLh) PREF.lh = aa.dataset.aaLh; if (aa.dataset.aaTheme) PREF.theme = aa.dataset.aaTheme; savePrefs(); aasheet.innerHTML = aaHTML(); readProgress(); return; }
+  const aa = e.target.closest("[data-aa-size],[data-aa-lh]");
+  if (aa) { if (aa.dataset.aaSize) PREF.size += +aa.dataset.aaSize; if (aa.dataset.aaLh) PREF.lh = aa.dataset.aaLh; savePrefs(); aasheet.innerHTML = aaHTML(); readProgress(); return; }
   if (e.target.closest("[data-top]")) { topOn = !topOn; try { localStorage.setItem(LTOP, topOn ? "1" : "0"); } catch (err) {} render(false); return; }
   const mo = e.target.closest("[data-more]"); if (mo) { if (mo.dataset.more === "weeks") S.weeks = (S.weeks || WEEKS_FIRST) + WEEKS_MORE; else S.more[mo.dataset.more] = true; render(false); return; }
   if (e.target.closest("#tocsheet a")) { closeToc(); }
