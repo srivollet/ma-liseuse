@@ -382,10 +382,6 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -.015em; margin: 0; }
 .spill.hi { background: var(--ok-soft); color: var(--ok); }
 .toc .spill { margin-left: 6px; }
 .why { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; font-size: 13.5px; color: var(--ink-3); }
-.toptog { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 14px; color: var(--ink-2); cursor: pointer; }
-.toptog::before { content: ""; width: 10px; height: 10px; border-radius: 5px; border: 2px solid currentColor; box-sizing: border-box; }
-.toptog[aria-pressed="true"] { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
-.toptog[aria-pressed="true"]::before { background: currentColor; }
 .topwrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 4px; }
 .syncbtn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 14px; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
 .syncbtn svg { width: 16px; height: 16px; flex: none; }
@@ -393,7 +389,6 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -.015em; margin: 0; }
 .syncbtn[aria-busy="true"] svg { animation: syncspin 1s linear infinite; }
 @keyframes syncspin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .syncbtn[aria-busy="true"] svg { animation: none; } }
-.topwrap .topnote { font-size: 13px; color: var(--ink-3); }
 .c-top4u { position: relative; z-index: 1; display: inline-block; align-self: flex-start; margin-top: 10px; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-size: 13px; font-weight: 700; }
 .row-i .rt .p4u { color: var(--ok); font-weight: 600; }
 mark { background: var(--term-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
@@ -1017,7 +1012,7 @@ function setStatus(id, st) {
   if (S.status[id] === st) delete S.status[id]; else S.status[id] = st;
   saveStatus(); refreshStatusUI();
 }
-function issueProgress(iss) { const l = artsOf(iss), n = l.length; const lu = l.filter(a => S.status[a.id] === "lu").length; return { n, lu }; }
+function issueProgress(iss) { const l = iss.articles, n = l.length; const lu = l.filter(a => S.status[a.id] === "lu").length; return { n, lu }; }
 
 /* ---------- Favoris : Google Sheet « Index lecture – toutes sources », onglet Favoris ---------- */
 const SHEET_ID = "17p4oabtxjxcz5N1rFqw6MubxE_KEPCqtvZCCF0FmVjg";
@@ -1110,9 +1105,8 @@ function favNoteHTML() {
 }
 
 /* ---------- Score de pertinence : onglet Index (N = ID, O = score, P = pourquoi), seuil dans Profil!B19 ---------- */
-const LSC = "liseuse-scores-v1", LTOP = "liseuse-pourtoi-v1";
+const LSC = "liseuse-scores-v1";
 const SC = { map: new Map(), seuil: 75, loaded: false, at: "" };
-let topOn = false;
 const numFr = v => { const n = parseFloat(String(v == null ? "" : v).replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? n : NaN; };
 /* Forme tolérante d'un ID pour la comparaison (accents, ligatures, tirets) */
 const canonId = id => norm(String(id).replace(/œ/gi, "oe").replace(/æ/gi, "ae")).replace(/[^a-z0-9]/g, "");
@@ -1123,13 +1117,8 @@ function setScores(rows, seuil) {
   SC.loaded = SC.map.size > 0;
 }
 try { const c = JSON.parse(localStorage.getItem(LSC) || "null"); if (c && Array.isArray(c.rows)) { setScores(c.rows, c.seuil); SC.at = c.at || ""; } } catch (e) {}
-try { topOn = localStorage.getItem(LTOP) === "1"; } catch (e) { topOn = false; }
 const scoreOf = a => a && (SC.map.get(a.key) || SC.map.get(canonId(artKey(a.src, a.num, String(a.title).replace(/œ/gi, "oe").replace(/æ/gi, "ae")))) || SC.map.get(canonId(a.key))) || null;
 const isTop = a => { const v = scoreOf(a); return !!v && v.s >= SC.seuil; };
-/* Filtre actif seulement si les scores sont là ; sinon on montre tout et on le signale */
-const topActive = () => topOn && SC.loaded;
-const passes = a => !topActive() || isTop(a);
-const artsOf = iss => iss.articles.filter(passes);
 const topCount = iss => iss.articles.filter(isTop).length;
 /* Fiche à un seul article (Face à Face) : on ouvre directement l'article, sans sommaire */
 const single = iss => iss.articles.length === 1 && !iss.breves.length;
@@ -1138,10 +1127,6 @@ const issHome = iss => single(iss) ? "#bibliotheque" : `#n${iss.key}`;
 function scorePill(a) {
   const v = scoreOf(a); if (!v) return "";
   return `<span class="spill${v.s >= SC.seuil ? " hi" : ""}"${v.w ? ` title="${esc(v.w)}"` : ""} aria-label="Pertinence ${v.s} %${v.w ? " : " + esc(v.w) : ""}">${v.s} %</span>`;
-}
-function topToggle(extra = "") {
-  const note = topOn && !SC.loaded ? `<span class="topnote">Scores pas encore chargés : tous les articles sont affichés.</span>` : "";
-  return `<div class="topwrap"><button class="toptog" data-top aria-pressed="${topOn}">Pour toi · ${SC.seuil} % et plus</button>${extra}${note}</div>`;
 }
 async function loadScores() {
   let mcp;
@@ -1222,7 +1207,7 @@ function issueRow(iss) {
   } else {
     const tc = SC.loaded ? topCount(iss) : 0;
     title = iss.cover || issueLabel(iss);
-    line2 = (DAILY.has(iss.source) ? "" : `n°${iss.num} · `) + `${topActive() ? "" : `${iss.articles.length} articles`}${tc ? `${topActive() ? "" : " · "}<b class="p4u">${tc} pour toi</b>` : ""}${luMeta(p)}`;
+    line2 = (DAILY.has(iss.source) ? "" : `n°${iss.num} · `) + `${iss.articles.length} articles${tc ? ` · <b class="p4u">${tc} pour toi</b>` : ""}${luMeta(p)}`;
   }
   const row = `<a class="row-i one${done ? " done" : ""}" href="${issHref(iss)}"><span class="rt"><strong><span class="rdate">${esc(d)}</span>${esc(title)}</strong><span class="syn">${srcl}${line2}</span></span>${badge}</a>`;
   return row;
@@ -1230,7 +1215,7 @@ function issueRow(iss) {
 function resumeHTML() {
   if (!lastRead) return "";
   const iss = S.issues.find(i => i.key === lastRead.key); if (!iss || !inSrc(iss.source)) return "";
-  const l = artsOf(iss), next = l.find(a => a.idx >= lastRead.idx && S.status[a.id] !== "lu") || l.find(a => S.status[a.id] !== "lu");
+  const l = iss.articles, next = l.find(a => a.idx >= lastRead.idx && S.status[a.id] !== "lu") || l.find(a => S.status[a.id] !== "lu");
   if (!next) return "";
   const p = issueProgress(iss);
   return `<a class="resume" href="#n${iss.key}-${next.idx}">
@@ -1255,7 +1240,7 @@ function edBar(pool) {
 }
 function viewLibrary() {
   const brief = S.src === "Brief.me";
-  const base = S.issues.filter(i => !isCand(i.source) && (S.src ? srcFam(i.source) === S.src : !OFF_FEED.has(srcFam(i.source))) && (!topActive() || topCount(i)));
+  const base = S.issues.filter(i => !isCand(i.source) && (S.src ? srcFam(i.source) === S.src : !OFF_FEED.has(srcFam(i.source))));
   const list = brief && S.ed ? base.filter(i => edOf(i) === S.ed) : base;
   /* Source mensuelle filtrée : groupes par mois ; sinon par semaine */
   const monthly = OFF_FEED.has(S.src);
@@ -1268,21 +1253,20 @@ function viewLibrary() {
   const alert = FX.state === "local" || FX.state === "err";
   const chal = S.src === "Medium" ? `<a class="chcard" href="#challenge"><span class="r-top">Synthèse · mise à jour à chaque lot d'articles</span><span class="r-title">Challenge organisation</span><span class="chsub">Ce que les articles Medium confirment ou remettent en cause dans notre organisation Engineering, et les recommandations.</span></a>` : "";
   return `<div class="libwrap">${SOURCES.length > 1 ? `<aside class="srcpanel" aria-labelledby="srcpanelt"><h2 id="srcpanelt">Sources</h2>${srcList()}</aside>` : ""}<div class="lib"><div class="favnote" id="storeerr"${storeErr ? "" : " hidden"}><span class="dotsync err"></span><span>Stockage de l'appareil plein ou bloqué : certaines données n'ont pas pu être gardées. Reste connecté à Google pour ne rien perdre.</span></div>${alert ? fxNoteHTML() : ""}${resumeHTML()}${SOURCES.length > 1 ? srcPill() : ""}${chal}${brief ? edBar(base) : ""}
-  ${topToggle(syncBtnHTML())}
-  ${shelves || `<div class="empty">${topActive() ? `Aucun numéro avec un article à ${SC.seuil} % ou plus pour cette source.` : "Aucun numéro pour cette source."}</div>`}
+  <div class="topwrap">${syncBtnHTML()}</div>
+  ${shelves || `<div class="empty">Aucun numéro pour cette source.</div>`}
   ${alert ? "" : `<div class="libfoot">${fxNoteHTML()}</div>`}</div></div>`;
 }
 
 /* ---------- Page d'un numéro : couverture + sommaire ---------- */
 function tocHTML(iss, cur) {
-  const l = iss.articles.filter(a => passes(a) || String(cur) === String(a.idx));
-  return `<ul class="toc">${l.length ? "" : `<li class="empty">Aucun article à ${SC.seuil} % ou plus dans ce numéro.</li>`}${l.map(a => `<li><a href="#n${iss.key}-${a.idx}" data-toc="${a.id}"${String(cur) === String(a.idx) ? ' class="on"' : ""}><span class="dot ${S.status[a.id] || ""}" data-dot="${a.id}"></span><span><small>${esc(a.rubrique)}${scorePill(a)}</small>${esc(a.title)}</span></a></li>`).join("")}
+  return `<ul class="toc">${iss.articles.map(a => `<li><a href="#n${iss.key}-${a.idx}" data-toc="${a.id}"${String(cur) === String(a.idx) ? ' class="on"' : ""}><span class="dot ${S.status[a.id] || ""}" data-dot="${a.id}"></span><span><small>${esc(a.rubrique)}${scorePill(a)}</small>${esc(a.title)}</span></a></li>`).join("")}
     ${iss.breves.length ? `<li><a href="#n${iss.key}-breves" data-toc="${iss.key}-breves"${cur === "breves" ? ' class="on"' : ""}><span></span><span><small>En bref</small>Brèves et rubriques</span></a></li>` : ""}</ul>`;
 }
 function viewIssue(iss) {
   const daily = DAILY.has(iss.source) && iss.dateISO;
-  const next = artsOf(iss).find(a => S.status[a.id] !== "lu");
-  const started = artsOf(iss).some(a => S.status[a.id]);
+  const next = iss.articles.find(a => S.status[a.id] !== "lu");
+  const started = iss.articles.some(a => S.status[a.id]);
   const tc = SC.loaded ? topCount(iss) : 0;
   return `<div class="lib"><a class="back" href="#bibliotheque">← Numéros</a>
   <div class="cover hero${srcFam(iss.source) === "Brief.me" ? " bm" : ""}">
@@ -1297,7 +1281,6 @@ function viewIssue(iss) {
     ${progressHTML(iss)}
     ${next ? `<a class="btn-main" href="#n${iss.key}-${next.idx}">${started ? "Continuer la lecture" : "Commencer la lecture"}</a>` : iss.breves.length ? `<a class="btn-main" href="#n${iss.key}-breves">Lire les brèves</a>` : ""}
   </div>
-  ${topToggle()}
   <h2 class="shelf-h">Sommaire</h2>
   <div class="toc-box">${tocHTML(iss)}</div>
   ${iss.fid ? `<button class="delfiche" data-del="${esc(iss.key)}">Supprimer ce numéro</button>` : ""}</div>`;
@@ -1305,9 +1288,9 @@ function viewIssue(iss) {
 
 /* ---------- Lecture : un article à la fois ---------- */
 const readMin = a => Math.max(1, Math.round(plain(a.blocks.map(b => b.text || (b.items || []).join(" ")).join(" ")).split(/\s+/).length / 230));
-function partsOf(iss, cur) { return [...iss.articles.filter(a => passes(a) || String(a.idx) === String(cur)).map(a => String(a.idx)), ...(iss.breves.length ? ["breves"] : [])]; }
+function partsOf(iss) { return [...iss.articles.map(a => String(a.idx)), ...(iss.breves.length ? ["breves"] : [])]; }
 function navLinks(iss, part) {
-  const ps = partsOf(iss, part), i = ps.indexOf(String(part));
+  const ps = partsOf(iss), i = ps.indexOf(String(part));
   const href = p => `#n${iss.key}-${p}`;
   return { prev: i > 0 ? href(ps[i - 1]) : issHome(iss), next: i >= 0 && i < ps.length - 1 ? href(ps[i + 1]) : issHome(iss), last: i === ps.length - 1 };
 }
@@ -1423,18 +1406,18 @@ const acard = (a, snip) => `<a class="acard" href="#n${a.issue}-${a.idx}">
   <h3>${esc(a.title)}</h3><p>${snip || excerpt(a)}</p></a>`;
 
 function viewThemes() {
-  const counts = {}; S.arts.filter(a => inSrc(a.src) && passes(a)).forEach(a => { counts[a.theme] = (counts[a.theme] || 0) + 1; });
+  const counts = {}; S.arts.filter(a => inSrc(a.src)).forEach(a => { counts[a.theme] = (counts[a.theme] || 0) + 1; });
   const extra = Object.keys(counts).filter(t => t && !themeInfo(t));
   const allThemes = [...THEMES.map(t => t[0]), ...extra];
   const chips = allThemes.map(t => `<button class="tchip" data-theme="${esc(t)}" style="--tc:${themeVar(t)}" aria-pressed="${S.theme === t}" ${counts[t] ? "" : "disabled"}>${esc(t)} <b>${counts[t] || 0}</b></button>`).join("");
   return `<div class="view-head"><div><h1>Thèmes</h1><p>Tous les articles, rangés par thème. La recherche fouille aussi les brèves et le glossaire.</p></div></div>
     <label class="search">${IC.search}<input id="q" type="search" placeholder="Rechercher : pieuvre, Einstein, sucre…" value="${esc(S.q)}" autocomplete="off"></label>
-    <div class="theme-grid">${chips}</div>${srcBar()}${topToggle()}
+    <div class="theme-grid">${chips}</div>${srcBar()}
     <div id="results">${resultsHTML()}</div>`;
 }
 function resultsHTML() {
   if (S.q.trim().length > 1) {
-    const r = search(S.q); let arts = r.arts.filter(x => inSrc(x.a.src) && passes(x.a)); if (S.theme) arts = arts.filter(x => x.a.theme === S.theme);
+    const r = search(S.q); let arts = r.arts.filter(x => inSrc(x.a.src)); if (S.theme) arts = arts.filter(x => x.a.theme === S.theme);
     if (!arts.length && !r.breves.length && !r.terms.length) return `<div class="empty">Rien trouvé pour « ${esc(S.q)} ». Essaie un autre mot ou un nom de chercheur.</div>`;
     let h = "";
     if (arts.length) h += `<h2 class="group-title">Articles <span>${arts.length}</span></h2><div class="cards">${arts.map(x => acard(x.a, x.snip)).join("")}</div>`;
@@ -1442,9 +1425,9 @@ function resultsHTML() {
     if (r.terms.length && !S.theme) h += `<h2 class="group-title">Mots du glossaire <span>${r.terms.length}</span></h2><div class="gloss">${r.terms.map(glossItem).join("")}</div>`;
     return h;
   }
-  const pool = S.arts.filter(a => inSrc(a.src) && passes(a));
+  const pool = S.arts.filter(a => inSrc(a.src));
   const themes = S.theme ? [S.theme] : [...new Set(pool.map(a => a.theme))].sort((a, b) => THEMES.findIndex(t => t[0] === a) - THEMES.findIndex(t => t[0] === b));
-  if (!pool.length) return `<div class="empty">${topActive() ? `Aucun article à ${SC.seuil} % ou plus pour cette source.` : "Aucun article pour cette source."}</div>`;
+  if (!pool.length) return `<div class="empty">Aucun article pour cette source.</div>`;
   return themes.map(t => { const list = pool.filter(a => a.theme === t); return `<h2 class="group-title" style="--tc:${themeVar(t)}">${esc(t || "Sans thème")} <span>${list.length}</span></h2><div class="cards">${list.map(a => acard(a)).join("")}</div>`; }).join("");
 }
 
@@ -2198,10 +2181,10 @@ function onReadScroll() {
   lastY = y; readProgress();
 }
 /* Pastilles (titre, menu des sources, icône) : articles pas lus, sauf Brief.me qui compte les parutions pas finies
-   (au moins un article pas lu) ; suivent le filtre « Pour toi ». « Tout » additionne les sources. */
+   (au moins un article pas lu). « Tout » additionne les sources. */
 const BY_ED = new Set(["Brief.me"]);
-const artCount = (src, open) => S.arts.filter(a => passes(a) && (!open || S.status[a.id] !== "lu") && !isCand(a.src) && srcFam(a.src) === src).length;
-const edCount = (src, open) => S.issues.filter(i => !isCand(i.source) && srcFam(i.source) === src && i.articles.some(a => passes(a) && (!open || S.status[a.id] !== "lu"))).length;
+const artCount = (src, open) => S.arts.filter(a => (!open || S.status[a.id] !== "lu") && !isCand(a.src) && srcFam(a.src) === src).length;
+const edCount = (src, open) => S.issues.filter(i => !isCand(i.source) && srcFam(i.source) === src && i.articles.some(a => !open || S.status[a.id] !== "lu")).length;
 const count = (src, open) => src ? (BY_ED.has(src) ? edCount(src, open) : artCount(src, open)) : SOURCES.reduce((t, x) => t + count(x, open), 0);
 const unread = src => count(src, true);
 const total = src => count(src, false);
@@ -2297,7 +2280,6 @@ document.addEventListener("click", e => {
   if (e.target.closest("#openaa")) { openAa(); return; }
   const aa = e.target.closest("[data-aa-size],[data-aa-lh]");
   if (aa) { if (aa.dataset.aaSize) PREF.size += +aa.dataset.aaSize; if (aa.dataset.aaLh) PREF.lh = aa.dataset.aaLh; savePrefs(); aasheet.innerHTML = aaHTML(); readProgress(); return; }
-  if (e.target.closest("[data-top]")) { topOn = !topOn; try { localStorage.setItem(LTOP, topOn ? "1" : "0"); } catch (err) {} render(false); return; }
   const mo = e.target.closest("[data-more]"); if (mo) { if (mo.dataset.more === "weeks") S.weeks = (S.weeks || WEEKS_FIRST) + WEEKS_MORE; else S.more[mo.dataset.more] = true; render(false); return; }
   if (e.target.closest("#tocsheet a")) { closeToc(); }
   const sy = e.target.closest("[data-sync]"); if (sy) { syncAll(sy.dataset.sync === "full"); return; }
