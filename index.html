@@ -272,8 +272,8 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -.015em; margin: 0; }
 .srcb.mid { background: var(--term-soft); color: var(--term); border-color: color-mix(in srgb, var(--term) 35%, transparent); }
 .srcb.lo { background: var(--fav-soft); color: var(--fav); border-color: color-mix(in srgb, var(--fav) 35%, transparent); }
 .cand-src { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 10px; font-size: 12.5px; color: var(--ink-3); }
-.cand-src a { padding: 1px 8px; border-radius: 6px; background: var(--bg); color: var(--ink-2); font-weight: 600; text-decoration: none; }
-.cand-src a:hover { color: var(--accent); }
+.cand-src b { display: inline-flex; align-items: center; gap: 5px; padding: 1px 4px 1px 8px; border-radius: 6px; background: var(--bg); color: var(--ink-2); font-weight: 600; }
+.cand-src b i { font-style: normal; min-width: 18px; padding: 0 5px; border-radius: 5px; background: var(--surface); color: var(--ink); font-size: 11.5px; text-align: center; font-variant-numeric: tabular-nums; }
 .srcthin { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-3); font-style: italic; }
 .srcbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 720px; }
 .srcbars li { display: grid; grid-template-columns: minmax(90px, 170px) 1fr 28px; align-items: center; gap: 4px 10px; }
@@ -1457,7 +1457,10 @@ function wordsList(all, f) {
 
 /* ---------- Présidentielle 2027 : une fiche par candidat (n°00 = vue d'ensemble), ordre alphabétique ---------- */
 /* Sources d'une fiche candidat : nombre d'articles déclaré dans la fiche (« à partir de N articles ») et liens cités, regroupés par média */
-const srcProv = (label, url) => /brief\.me/i.test(label + url) ? "Brief.me" : /face à face|rmc|youtube/i.test(label + url) ? "RMC" : /medium/i.test(label + url) ? "Medium" : (url.match(/^https?:\/\/(?:www\.)?([^/]+)/) || [])[1] || "Autre";
+/* Type de source d'un lien, d'après son libellé puis son adresse */
+const PROVS = [[/face [àa] face|rmc/i, "RMC"], [/heure de v[ée]rit[ée]/i, "L'Heure de vérité"], [/c politique/i, "C Politique"], [/public ?s[ée]nat/i, "Public Sénat"],
+  [/brief\.eco/i, "Brief.eco"], [/brief\.science/i, "Brief.science"], [/brief\.me/i, "Brief.me"], [/epsiloon/i, "Epsiloon"], [/medium/i, "Medium"], [/youtube|youtu\.be/i, "YouTube"]];
+const srcProv = (label, url) => { const t = label + " " + url, p = PROVS.find(([r]) => r.test(t)); return p ? p[1] : (url.match(/^https?:\/\/(?:www\.)?([^/]+)/) || [])[1] || "Autre"; };
 function candSources(iss) {
   const seen = new Map();
   for (const a of iss.articles) for (const b of a.blocks) for (const t of b.items || [b.text]) for (const m of String(t).matchAll(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g)) if (!seen.has(m[2])) seen.set(m[2], { label: m[1], url: m[2], prov: srcProv(m[1], m[2]) });
@@ -1475,7 +1478,9 @@ function srcBadge(src, max) {
 function candCard(iss, max) {
   const p = issueProgress(iss), src = candSources(iss);
   const links = iss.articles.map(a => `<a href="#n${iss.key}-${a.idx}">${esc(a.rubrique || a.title)}</a>`).join("");
-  const srcs = src.links.length ? `<div class="cand-src"><span>Liens cités${src.from ? ` · ${esc(src.from)}` : ""} :</span>${src.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc(l.label)}">${esc(l.prov)}</a>`).join("")}</div>` : "";
+  /* Une étiquette par type de source, avec son nombre de liens (du plus cité au moins cité) */
+  const by = Object.entries(src.by).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
+  const srcs = by.length ? `<div class="cand-src"><span>Sources citées${src.from ? ` · ${esc(src.from)}` : ""} :</span>${by.map(([k, v]) => `<b title="${v} lien${v > 1 ? "s" : ""} ${esc(k)}">${esc(k)}<i>${v}</i></b>`).join("")}</div>` : "";
   return `<div class="acard cand"><div class="row"><h3><a href="#n${iss.key}">${esc(iss.month)}</a></h3><div class="cbadges">${src.n ? srcBadge(src, max) : ""}${ringSVG(p.lu, p.n)}</div></div>
     <p>${esc(iss.cover || "")}</p><div class="cand-l">${links}</div>${srcs}${src.thin ? `<p class="srcthin">La fiche le signale : encore peu d'articles sur son programme.</p>` : ""}</div>`;
 }
